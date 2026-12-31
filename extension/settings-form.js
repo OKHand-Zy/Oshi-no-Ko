@@ -14,9 +14,29 @@ export async function bindSettings() {
     if (SETTING_LIMITS[field.id]) Object.assign(field, SETTING_LIMITS[field.id]);
   }
 
-  function showPercentages() {
-    document.querySelector("#opacityValue").textContent = `${document.querySelector("#overlayOpacity").value}%`;
-    document.querySelector("#fontScaleValue").textContent = `${document.querySelector("#fontScale").value}%`;
+  const opacity = document.querySelector("#overlayOpacity");
+  const fontScale = document.querySelector("#fontScale");
+  const position = document.querySelector("#overlayPosition");
+  const original = document.querySelector("#showOriginal");
+  const preview = document.querySelector(".preview");
+  const previewSource = preview?.querySelector(".source");
+  const ranges = [
+    [opacity, document.querySelector("#opacityValue")],
+    [fontScale, document.querySelector("#fontScaleValue")]
+  ];
+
+  function updateAppearance() {
+    for (const [input, label] of ranges) {
+      const { min, max } = SETTING_LIMITS[input.id];
+      input.style.setProperty("--progress", `${(input.valueAsNumber - min) / (max - min) * 100}%`);
+      label.textContent = `${input.value}%`;
+    }
+    if (preview) {
+      preview.style.setProperty("--opacity", opacity.valueAsNumber / 100);
+      preview.style.setProperty("--scale", fontScale.valueAsNumber / 100);
+      preview.dataset.position = position.value;
+      previewSource.hidden = !original.checked;
+    }
   }
 
   function render(settings) {
@@ -25,7 +45,7 @@ export async function bindSettings() {
       if (field.type === "checkbox") field.checked = settings[field.id];
       else field.value = settings[field.id];
     }
-    showPercentages();
+    updateAppearance();
   }
 
   chrome.storage.sync.onChanged.addListener((changes) => {
@@ -48,9 +68,10 @@ export async function bindSettings() {
 
   render(await getSettings());
   for (const field of fields) {
-    if (field.type === "range") field.addEventListener("input", showPercentages);
+    if (field.type === "range") field.addEventListener("input", updateAppearance);
     field.addEventListener("change", () => {
       if (!field.reportValidity()) return;
+      updateAppearance();
       const value = field.type === "checkbox" ? field.checked
         : typeof DEFAULT_SETTINGS[field.id] === "number" ? field.valueAsNumber
         : field.value;

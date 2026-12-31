@@ -18,6 +18,11 @@ function updateToggle() {
   toggle.disabled = !canToggle || (!translatingHere && model.disabled);
 }
 
+function setAction(button, label, icon) {
+  button.querySelector("span").textContent = label;
+  button.querySelector("use").setAttribute("href", `assets/icons.svg#${icon}`);
+}
+
 options.addEventListener("click", () => chrome.runtime.openOptionsPage());
 toggle.addEventListener("click", () => void refresh({ type: "TOGGLE_TRANSLATION" }));
 pause.addEventListener("click", () => void refresh({ type: "SET_PAUSED", paused: !paused }));
@@ -52,14 +57,18 @@ async function refresh(message = { type: "GET_STATUS" }) {
     canToggle = Boolean(keyStorage || active);
     paused = response.paused;
     updateToggle();
-    toggle.textContent = here ? "Stop" : active ? "Switch tab" : "Start";
+    if (here) setAction(toggle, "Stop", "stop");
+    else if (active) setAction(toggle, "Switch tab", "switch");
+    else setAction(toggle, "Start", "play");
     pause.disabled = clear.disabled = !active;
-    pause.textContent = paused ? "Resume" : "Pause";
+    setAction(pause, paused ? "Resume" : "Pause", paused ? "play" : "pause");
+    sessionStatus.dataset.state = active ? (paused ? "paused" : "active") : "inactive";
     sessionStatus.textContent = active
       ? `${paused ? "Paused" : "Active"} · ${here ? targetLanguageCode : "other tab"}`
       : "Inactive";
-    options.textContent = keyStorage ? "Settings" : "Set up key";
-    options.classList.toggle("secondary", Boolean(keyStorage));
+    setAction(options, keyStorage ? "Settings" : "Set up key", keyStorage ? "settings" : "external");
+    options.classList.toggle("primary", !keyStorage);
+    options.classList.toggle("quiet", Boolean(keyStorage));
     keyStatus.textContent = keyStorage
       ? `API key · ${keyStorage === "local" ? "This device" : "This session"}`
       : "Gemini API key required";

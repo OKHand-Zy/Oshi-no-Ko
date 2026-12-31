@@ -15,6 +15,7 @@ const remove = document.querySelector("#removeKey");
 const model = document.querySelector("#model");
 const language = document.querySelector("#targetLanguageCode");
 const testButton = document.querySelector("#testConnection");
+const testLabel = testButton.querySelector("span");
 const testStatus = document.querySelector("#connectionStatus");
 const testHint = testStatus.textContent;
 let pendingTest = null;
@@ -28,7 +29,7 @@ function resetTest() {
   pendingTest?.abort();
   pendingTest = null;
   testButton.disabled = save.disabled || model.disabled;
-  testButton.textContent = "Test connection";
+  testLabel.textContent = "Test connection";
   showTestStatus("idle", testHint);
 }
 
@@ -41,7 +42,7 @@ testButton.addEventListener("click", async () => {
   const label = model.selectedOptions[0].text;
   const draft = field.value;
   testButton.disabled = true;
-  testButton.textContent = "Testing…";
+  testLabel.textContent = "Testing…";
   showTestStatus("pending", `Connecting to ${label}…`);
   try {
     const apiKey = draft || (await readCredential())?.key;
@@ -63,7 +64,7 @@ testButton.addEventListener("click", async () => {
     if (pendingTest === controller) {
       pendingTest = null;
       testButton.disabled = false;
-      testButton.textContent = "Test connection";
+      testLabel.textContent = "Test connection";
     }
   }
 });
@@ -89,6 +90,7 @@ async function refreshKeyState() {
     return false;
   }
   const { keyStorage, active } = response;
+  keyState.dataset.saved = String(Boolean(keyStorage));
   remember.checked = keyStorage === "local";
   remove.disabled = !keyStorage;
   save.textContent = keyStorage ? "Replace key" : "Save key";

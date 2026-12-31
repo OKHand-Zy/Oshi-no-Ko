@@ -4,54 +4,86 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Oshi-no-Ko</title>
+    <link rel="icon" href="assets/star.svg">
     <link rel="stylesheet" href="controls.css">
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
     <main>
       <header>
-        <h1>Oshi-no-Ko</h1>
-        <button id="toggle" type="button" disabled>Start</button>
+        <div class="heading">
+          <h1><img src="assets/star.svg" width="36" height="36" alt="">Oshi-no-Ko</h1>
+          <span id="sessionStatus" role="status">Inactive</span>
+        </div>
+        <div class="session">
+          <button id="toggle" class="primary" type="button" disabled>
+            <svg aria-hidden="true"><use href="assets/icons.svg#play"/></svg><span>Start</span>
+          </button>
+          <button id="pause" type="button" disabled>
+            <svg aria-hidden="true"><use href="assets/icons.svg#pause"/></svg><span>Pause</span>
+          </button>
+          <button id="clear" type="button" disabled>
+            <svg aria-hidden="true"><use href="assets/icons.svg#clear"/></svg>Clear
+          </button>
+        </div>
+        <div class="key">
+          <svg aria-hidden="true"><use href="assets/icons.svg#key"/></svg>
+          <span id="keyStatus">Gemini API key</span>
+          <button id="options" type="button" class="quiet">
+            <svg aria-hidden="true"><use href="assets/icons.svg#settings"/></svg><span>Settings</span>
+          </button>
+        </div>
       </header>
-      <div class="session">
-        <span id="sessionStatus">Inactive</span>
-        <button id="pause" type="button" class="secondary" disabled>Pause</button>
-        <button id="clear" type="button" class="secondary" disabled>Clear</button>
-      </div>
-      <div class="key">
-        <span id="keyStatus">Gemini API key</span>
-        <button id="options" type="button" class="secondary">Settings</button>
-      </div>
       <p id="status" role="status"></p>
-      <label class="model">
-        Model
-        <select id="model" disabled></select>
-      </label>
-      <div class="pair language-position">
+      <section aria-label="Translation">
         <label>
-          Target language
-          <select id="targetLanguageCode"></select>
+          Model
+          <select id="model" disabled></select>
         </label>
-        <label>
-          Position
-          <select id="overlayPosition">
-            <option value="top">Top</option>
-            <option value="bottom">Bottom</option>
-            <option value="center">Center</option>
-          </select>
+        <div class="pair language-position">
+          <label>
+            Target language
+            <select id="targetLanguageCode"></select>
+          </label>
+          <label>
+            Position
+            <select id="overlayPosition">
+              <option value="top">Top</option>
+              <option value="center">Center</option>
+              <option value="bottom">Bottom</option>
+            </select>
+          </label>
+        </div>
+      </section>
+      <section class="overlay">
+        <div class="heading">
+          <h2><svg aria-hidden="true"><use href="assets/icons.svg#overlay"/></svg>Overlay</h2>
+          <button id="resetWindow" type="button" class="quiet">
+            <svg aria-hidden="true"><use href="assets/icons.svg#reset"/></svg>Reset window
+          </button>
+        </div>
+        <label class="range">
+          Opacity
+          <input id="overlayOpacity" type="range">
+          <span id="opacityValue"></span>
         </label>
-      </div>
-      <label class="range">
-        Opacity
-        <input id="overlayOpacity" type="range">
-        <span id="opacityValue"></span>
-      </label>
-      <label class="range">
-        Font size
-        <input id="fontScale" type="range">
-        <span id="fontScaleValue"></span>
-      </label>
-      <div class="pair">
+        <label class="range">
+          Font size
+          <input id="fontScale" type="range">
+          <span id="fontScaleValue"></span>
+        </label>
+        <div class="switches">
+          <label class="checkbox">
+            Show original text
+            <input id="showOriginal" type="checkbox" role="switch">
+          </label>
+          <label class="checkbox">
+            Lock window
+            <input id="overlayLocked" type="checkbox" role="switch">
+          </label>
+        </div>
+      </section>
+      <section class="pair history" aria-label="History">
         <label>
           History blocks
           <input id="maxCaptionLines" type="number" required>
@@ -60,16 +92,7 @@
           Retention minutes
           <input id="historyRetentionMinutes" type="number" required>
         </label>
-      </div>
-      <label class="checkbox">
-        <input id="showOriginal" type="checkbox">
-        Show original text
-      </label>
-      <label class="checkbox">
-        <input id="overlayLocked" type="checkbox">
-        Lock window
-      </label>
-      <button id="resetWindow" type="button" class="secondary">Reset window</button>
+      </section>
     </main>
     <script src="popup.js" type="module"></script>
   </body>

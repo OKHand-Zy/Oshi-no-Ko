@@ -4,115 +4,150 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Oshi-no-Ko Settings</title>
+    <link rel="icon" href="assets/star.svg">
     <link rel="stylesheet" href="controls.css">
     <link rel="stylesheet" href="options.css">
   </head>
   <body>
     <main>
       <header>
-        <h1>Oshi-no-Ko Settings</h1>
-        <p>Manage your Gemini API key and caption preferences.</p>
+        <img src="assets/star.svg" width="54" height="54" alt="">
+        <div>
+          <h1>Oshi-no-Ko <span>Settings</span></h1>
+          <p>Manage your Gemini API key and caption preferences.</p>
+        </div>
       </header>
 
-      <section>
-        <div class="key-heading">
-          <h2>Gemini API key</h2>
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a key in Google AI Studio ↗</a>
+      <div class="columns">
+        <div class="column">
+          <section>
+            <div class="heading">
+              <h2><svg aria-hidden="true"><use href="assets/icons.svg#key"/></svg>Gemini API key</h2>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+                Get a key in Google AI Studio <svg aria-hidden="true"><use href="assets/icons.svg#external"/></svg>
+              </a>
+            </div>
+            <form id="keyForm" autocomplete="off">
+              <label>
+                <span id="keyState">No key saved</span>
+                <span class="key-input">
+                  <svg aria-hidden="true"><use href="assets/icons.svg#lock"/></svg>
+                  <input id="apiKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
+                    placeholder="Paste your Gemini API key" aria-label="Gemini API key" aria-describedby="storageHint" required>
+                </span>
+              </label>
+              <label class="checkbox">
+                Remember on this device
+                <input id="rememberKey" type="checkbox" role="switch">
+              </label>
+              <p id="storageHint">Entering a key automatically requests models from Google. Keys never sync. Chrome clears the key on exit unless you save it locally without encryption.</p>
+              <div class="key-actions">
+                <button id="saveKey" type="submit" class="primary">Save key</button>
+                <button id="removeKey" type="button" disabled>Remove key</button>
+                <span id="keyStatus" role="status"></span>
+              </div>
+            </form>
+            <p class="notice">
+              <svg aria-hidden="true"><use href="assets/icons.svg#info"/></svg>
+              Starting translation sends this tab’s audio directly to Gemini. Usage counts toward your Google project and may incur charges.
+            </p>
+          </section>
+
+          <section>
+            <div class="heading">
+              <h2><svg aria-hidden="true"><use href="assets/icons.svg#translation"/></svg>Translation</h2>
+              <button id="refreshModels" type="button" class="quiet" disabled>
+                <svg aria-hidden="true"><use href="assets/icons.svg#refresh"/></svg>Refresh models
+              </button>
+            </div>
+            <div class="pair translation-fields">
+              <label>
+                Model
+                <select id="model" aria-describedby="modelStatus modelHint" disabled></select>
+              </label>
+              <label>
+                Target language
+                <select id="targetLanguageCode"></select>
+              </label>
+            </div>
+            <p id="modelStatus" role="status"></p>
+            <p id="modelHint">Save a new key to apply its selection. Switching models with a saved key reconnects translation and keeps your captions.</p>
+            <div class="connection-test">
+              <button id="testConnection" type="button" aria-describedby="connectionStatus" disabled>
+                <svg aria-hidden="true"><use href="assets/icons.svg#test"/></svg><span>Test connection</span>
+              </button>
+              <p id="connectionStatus" role="status">Tests the key entered above, or the saved key if the field is blank. No audio is sent.</p>
+            </div>
+          </section>
         </div>
-        <p>Starting translation sends this tab’s audio directly to Gemini. Usage counts toward your Google project and may incur charges.</p>
-        <form id="keyForm" autocomplete="off">
-          <label>
-            <span id="keyState">No key saved</span>
-            <input id="apiKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
-              placeholder="Paste your Gemini API key" aria-label="Gemini API key" aria-describedby="storageHint" required>
-          </label>
-          <label class="checkbox">
-            <input id="rememberKey" type="checkbox">
-            Remember on this device
-          </label>
-          <p id="storageHint">Entering a key automatically requests models from Google. Keys never sync. Chrome clears the key on exit unless you save it locally without encryption.</p>
-          <div class="key-actions">
-            <button id="saveKey" type="submit">Save key</button>
-            <button id="removeKey" type="button" disabled>Remove key</button>
-            <span id="keyStatus" role="status"></span>
-          </div>
-        </form>
-      </section>
 
-      <section>
-        <h2>Translation</h2>
-        <div class="translation-fields">
-          <label>
-            Model
-            <select id="model" aria-describedby="modelStatus modelHint" disabled></select>
-          </label>
-          <label>
-            Target language
-            <select id="targetLanguageCode"></select>
-          </label>
+        <div class="column">
+          <section class="overlay">
+            <div class="heading">
+              <h2><svg aria-hidden="true"><use href="assets/icons.svg#overlay"/></svg>Overlay</h2>
+              <button id="resetWindow" type="button" class="quiet">
+                <svg aria-hidden="true"><use href="assets/icons.svg#reset"/></svg>Reset window
+              </button>
+            </div>
+            <figure class="preview" aria-label="Caption style preview" title="Style preview with sample Japanese and Traditional Chinese captions">
+              <figcaption>
+                <span class="source" lang="ja">今夜は星がきれいだね。</span>
+                <strong lang="zh-Hant">今晚的星星真美。</strong>
+              </figcaption>
+            </figure>
+            <label class="position">
+              Position
+              <select id="overlayPosition">
+                <option value="top">Top</option>
+                <option value="center">Center</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+            <label class="range">
+              Opacity
+              <input id="overlayOpacity" type="range">
+              <span id="opacityValue"></span>
+            </label>
+            <label class="range">
+              Font size
+              <input id="fontScale" type="range">
+              <span id="fontScaleValue"></span>
+            </label>
+            <div class="switches">
+              <label class="checkbox">
+                Show original text
+                <input id="showOriginal" type="checkbox" role="switch">
+              </label>
+              <label class="checkbox">
+                Lock window
+                <input id="overlayLocked" type="checkbox" role="switch">
+              </label>
+            </div>
+          </section>
+
+          <section>
+            <div class="heading">
+              <h2><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg>History</h2>
+            </div>
+            <div class="pair">
+              <label>
+                History blocks
+                <input id="maxCaptionLines" type="number" required>
+              </label>
+              <label>
+                Retention minutes
+                <input id="historyRetentionMinutes" type="number" required>
+              </label>
+            </div>
+          </section>
         </div>
-        <div class="model-actions">
-          <p id="modelStatus" role="status"></p>
-          <button id="refreshModels" type="button" disabled>Refresh models</button>
-        </div>
-        <p id="modelHint">Save a new key to apply its selection. Switching models with a saved key reconnects translation and keeps your captions.</p>
-        <div class="connection-test">
-          <button id="testConnection" type="button" aria-describedby="connectionStatus" disabled>Test connection</button>
-          <p id="connectionStatus" role="status">Tests the key entered above, or the saved key if the field is blank. No audio is sent.</p>
-        </div>
-      </section>
-
-      <section>
-        <h2>Overlay</h2>
-        <label>
-          Position
-          <select id="overlayPosition">
-            <option value="top">Top</option>
-            <option value="bottom">Bottom</option>
-            <option value="center">Center</option>
-          </select>
-        </label>
-
-        <label>
-          Opacity
-          <input id="overlayOpacity" type="range">
-          <span id="opacityValue"></span>
-        </label>
-
-        <label>
-          Font size
-          <input id="fontScale" type="range">
-          <span id="fontScaleValue"></span>
-        </label>
-
-        <label class="checkbox">
-          <input id="showOriginal" type="checkbox">
-          Show original text
-        </label>
-
-        <label class="checkbox">
-          <input id="overlayLocked" type="checkbox">
-          Lock window
-        </label>
-      </section>
-
-      <section>
-        <h2>History</h2>
-        <label>
-          History blocks
-          <input id="maxCaptionLines" type="number" required>
-        </label>
-
-        <label>
-          Retention minutes
-          <input id="historyRetentionMinutes" type="number" required>
-        </label>
-      </section>
+      </div>
 
       <footer>
-        <button id="resetWindow" type="button">Reset window</button>
-        <button id="resetDefaults" type="button">Reset defaults</button>
         <span id="status" role="status"></span>
+        <button id="resetDefaults" type="button" class="quiet">
+          <svg aria-hidden="true"><use href="assets/icons.svg#reset"/></svg>Reset defaults
+        </button>
       </footer>
     </main>
     <script src="options.js" type="module"></script>

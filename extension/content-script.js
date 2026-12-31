@@ -22,6 +22,7 @@
 
       .panel {
         position: fixed;
+        box-sizing: border-box;
         left: 18px;
         top: 18px;
         width: calc(100vw - 36px);
@@ -31,11 +32,12 @@
         min-width: min(360px, 100vw - 16px);
         max-width: calc(100vw - 16px);
         max-height: calc(100vh - 16px);
-        border-radius: 8px;
+        border: 1px solid rgba(211, 194, 255, .23);
+        border-radius: 15px;
         overflow: hidden;
-        color: #f7f7f7;
-        background: rgba(28, 26, 27, 0.82);
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+        color: #f7f5ff;
+        background: rgb(16 15 30 / var(--opacity, .82));
+        box-shadow: 0 14px 38px rgba(6, 4, 21, .36);
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         pointer-events: auto;
         backdrop-filter: blur(8px);
@@ -60,11 +62,13 @@
 
       .toolbar {
         display: flex;
+        box-sizing: border-box;
         align-items: center;
         gap: 12px;
-        height: 52px;
-        padding: 0 18px;
-        background: rgba(46, 42, 43, 0.88);
+        height: 48px;
+        padding: 0 10px 0 16px;
+        background: linear-gradient(105deg, #3f274ae8, #24213ee8 42%, #1d1b30e8);
+        border-bottom: 1px solid #ffffff16;
         user-select: none;
         cursor: move;
         touch-action: none;
@@ -75,41 +79,50 @@
       }
 
       .brand {
-        font-size: 22px;
-        font-weight: 800;
-        letter-spacing: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 17px;
+        font-weight: 720;
+        letter-spacing: -.035em;
+        white-space: nowrap;
       }
 
       .session-state {
         flex: 0 0 auto;
         border-radius: 999px;
-        padding: 4px 9px;
-        color: #f3f3f4;
-        background: rgba(255, 255, 255, 0.12);
+        padding: 5px 9px;
+        color: #c5bfd6;
+        background: #ffffff12;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 620;
         line-height: 1;
-        text-transform: uppercase;
+      }
+
+      .session-state::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        vertical-align: 2px;
+        background: currentColor;
+        margin-right: 6px;
       }
 
       .session-state[data-state="active"] {
-        background: rgba(57, 171, 115, 0.28);
-        color: #bff4d9;
+        background: #76eac718;
+        color: #84f6d5;
       }
 
       .session-state[data-state="paused"] {
-        background: rgba(209, 177, 62, 0.28);
-        color: #ffe69b;
-      }
-
-      .session-state[data-state="inactive"] {
-        background: rgba(255, 255, 255, 0.1);
-        color: #b9b9bf;
+        background: #ffcf941c;
+        color: #ffcf94;
       }
 
       .status {
         margin-left: auto;
-        color: #d7d7dc;
+        color: #d7d3eb;
         font-size: 13px;
         min-width: 0;
         overflow: hidden;
@@ -119,7 +132,9 @@
 
       .close {
         display: inline-grid;
+        flex: none;
         place-items: center;
+        padding: 0;
         width: 34px;
         height: 34px;
         border: 0;
@@ -127,21 +142,26 @@
         color: #f5f5f7;
         background: transparent;
         cursor: pointer;
-        font-size: 28px;
+        font: 24px/1 system-ui, sans-serif;
         line-height: 1;
       }
 
       .close:hover {
-        background: rgba(255, 255, 255, 0.12);
+        color: #ffb0d8;
+        background: #ff9bc821;
       }
+      .close:focus-visible { outline: 2px solid #ceafff; }
 
       .captions {
         box-sizing: border-box;
-        padding: 18px 22px 56px;
+        padding: 16px 22px 24px;
         overflow: auto;
-        height: calc(100% - 52px);
-        scroll-padding-bottom: 56px;
+        height: calc(100% - 48px);
+        overscroll-behavior: contain;
+        scroll-padding-bottom: 24px;
       }
+      .captions::-webkit-scrollbar { width: 8px; }
+      .captions::-webkit-scrollbar-thumb { background: #d4c1ff61; border-radius: 5px; }
 
       .resize-handle {
         position: absolute;
@@ -163,8 +183,8 @@
         position: absolute;
         right: 5px;
         bottom: 5px;
-        border-right: 2px solid rgba(255, 255, 255, 0.62);
-        border-bottom: 2px solid rgba(255, 255, 255, 0.62);
+        border-right: 2px solid #dfceff99;
+        border-bottom: 2px solid #dfceff99;
       }
 
       .resize-handle::before {
@@ -178,21 +198,21 @@
       }
 
       .caption-block {
-        padding: 0 0 14px;
-      }
-
-      .caption-block + .caption-block {
-        padding-top: 2px;
+        padding-left: 13px;
+        border-left: 3px solid #d5c8fe30;
+        margin-bottom: 17px;
+        text-shadow: 0 1px 4px #0e0618;
       }
 
       .caption-block:last-child {
-        margin-bottom: 12px;
+        margin-bottom: 0;
+        border-color: #ff99ce;
       }
 
       .source {
-        color: rgba(245, 245, 247, 0.72);
+        color: #e2dff3;
         font-size: var(--source-font-size, 21px);
-        font-weight: 650;
+        font-weight: 500;
         line-height: 1.35;
         overflow-wrap: anywhere;
       }
@@ -203,15 +223,18 @@
       }
 
       .translation {
-        margin-top: 6px;
+        margin-top: 4px;
         color: #fff;
         font-size: var(--translation-font-size, 24px);
-        font-weight: 750;
+        font-weight: 700;
         line-height: 1.4;
         overflow-wrap: anywhere;
       }
 
       @media (max-width: 720px) {
+        .toolbar { gap: 7px; padding: 0 6px 0 11px; }
+        .brand { font-size: 15px; gap: 5px; }
+        .captions { padding: 12px 14px 20px; }
         .panel {
           left: 8px;
           top: 8px;
@@ -240,7 +263,14 @@
     </style>
     <section class="panel" role="region" aria-label="Oshi-no-Ko captions">
       <div class="toolbar">
-        <div class="brand">Oshi-no-Ko</div>
+        <div class="brand">
+          <svg aria-hidden="true" width="25" height="25" viewBox="0 0 64 64">
+            <path fill="#ff97ce" d="M30 1C33 21 35 22 53 16C39 29 39 32 52 45C35 40 33 40 29 62C26 41 23 39 6 45C20 32 20 29 7 16C24 22 26 21 30 1Z"/>
+            <path fill="#fff" d="M30 18Q31 28 39 30Q31 32 30 42Q28 32 20 30Q28 28 30 18"/>
+            <path fill="#c6acff" d="M53 45Q54 53 62 54Q54 55 53 63Q52 55 44 54Q52 53 53 45"/>
+          </svg>
+          Oshi-no-Ko
+        </div>
         <div class="session-state" data-session-state data-state="inactive">Inactive</div>
         <div class="status" data-status>Idle</div>
         <button class="close" type="button" aria-label="Stop live translation">×</button>
@@ -327,7 +357,7 @@
     settings = nextSettings;
     const alpha = settings.overlayOpacity / 100;
     const fontScale = settings.fontScale / 100;
-    panelEl.style.background = `rgba(28, 26, 27, ${alpha})`;
+    panelEl.style.setProperty("--opacity", String(alpha));
     panelEl.style.setProperty("--source-font-size", `${Math.round(21 * fontScale)}px`);
     panelEl.style.setProperty("--translation-font-size", `${Math.round(24 * fontScale)}px`);
     panelEl.style.setProperty("--source-font-size-mobile", `${Math.round(17 * fontScale)}px`);
@@ -413,10 +443,9 @@
   }
 
   function formatStatus(status, detail) {
-    if (!detail) {
-      return status;
-    }
-    return `${status}: ${detail}`;
+    if (detail && (status === "connected" || status === "paused")) return detail;
+    const label = status.charAt(0).toUpperCase() + status.slice(1);
+    return detail ? `${label} · ${detail}` : label;
   }
 
   function closeOverlay() {

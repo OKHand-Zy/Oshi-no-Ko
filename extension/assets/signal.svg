@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 140" fill="none">
+  <defs>
+    <linearGradient id="spectrum">
+      <stop stop-color="#7562fb" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#988aff"/>
+      <stop offset=".57" stop-color="#f699eb"/>
+      <stop offset=".72" stop-color="#ff81c7"/>
+      <stop offset="1" stop-color="#ae82fc" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ec68c2" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#8f56ff" stop-opacity="0"/>
+    </radialGradient>
+    <path id="ray" stroke="url(#spectrum)" d="M0 91C106 144 131 4 225 68S330 110 385 65S469 19 560 69"/>
+    <path id="flare" fill="#ffe3fd" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8Z"/>
+  </defs>
+  <ellipse cx="325" cy="73" rx="200" ry="61" fill="url(#haze)"/>
+  <g opacity=".48" stroke-width=".9">
+    <use xlink:href="#ray"/>
+    <use xlink:href="#ray" transform="translate(0 12) scale(1 .84)" opacity=".8"/>
+    <use xlink:href="#ray" transform="translate(0 24) scale(1 .68)" opacity=".65"/>
+    <use xlink:href="#ray" transform="translate(0 36) scale(1 .52)" opacity=".55"/>
+    <use xlink:href="#ray" transform="translate(0 48) scale(1 .36)" opacity=".5"/>
+    <use xlink:href="#ray" transform="translate(0 60) scale(1 .2)" opacity=".5"/>
+    <use xlink:href="#ray" transform="translate(0 88) scale(1 -.2)" opacity=".5"/>
+    <use xlink:href="#ray" transform="translate(0 100) scale(1 -.36)" opacity=".55"/>
+    <use xlink:href="#ray" transform="translate(0 112) scale(1 -.52)" opacity=".65"/>
+    <use xlink:href="#ray" transform="translate(0 124) scale(1 -.68)" opacity=".7"/>
+    <use xlink:href="#ray" transform="translate(0 136) scale(1 -.84)" opacity=".8"/>
+    <use xlink:href="#ray" transform="translate(0 148) scale(1 -1)"/>
+  </g>
+  <path stroke="url(#spectrum)" stroke-width="3.4" stroke-linecap="round"
+    d="M75 73v2m7-3v4m7-2v1m7-3v4m7-6v8m7-7v6m7-4v2m7-6v10m7-13v16m7-23v30m7-21v12m7-10v8m7-5v2m7-5v8m7-17v26m7-21v16m7-14v12m7-7v2m7-4v6m7-8v10m7-14v18m7-25v32m7-28v24m7-32v40m7-32v24m7-18v12m7-9v6m7-9v12m7-22v32m7-25v18m7-14v10m7-19v28m7-35v42m7-57v72m7-49v26m7-20v14m7-11v8m7-14v20m7-38v56m7-46v36m7-27v18m7-41v64m7-75v86m7-68v50m7-36v22m7-17v12m7-20v28m7-23v18m7-12v6m7-8v10m7-22v34m7-39v44m7-34v24m7-18v12m7-9v6m7-5v4m7-8v12m7-14v16m7-14v12m7-9v6m7-5v4m7-3v2m7-5v8m7-6v4m7-3v2m7-4v6m7-4v2m7-2v2m7-3v4m7-3v2"/>
+  <use xlink:href="#flare" x="191" y="39"/>
+  <use xlink:href="#flare" x="431" y="92"/>
+  <use xlink:href="#flare" transform="translate(361 23) scale(.6)"/>
+  <use xlink:href="#flare" transform="translate(254 105) scale(.65)"/>
+  <use xlink:href="#flare" transform="translate(477 30) scale(.8)"/>
+  <path d="M107 46h.1m34 48h.1m66 20h.1m33-85h.1m68 86h.1m113-80h.1m-34 76h.1m123-23h.1" stroke="#efceff" stroke-linecap="round" stroke-width="2.5"/>
+</svg>

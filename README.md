@@ -2,6 +2,10 @@
 
 這個 Chrome 擴充功能會擷取目前分頁的聲音，直接送到 Gemini Live Translate，再把原文和譯文顯示在網頁上。採用 BYOK (自備金鑰)。使用時只需 Chrome 和網路連線，無須安裝 Node.js、設定環境變數或啟動本機伺服器。
 
+![Oshi-no-Ko 字幕浮窗與彈出視窗，使用日文和繁體中文範例字幕](docs/preview.png)
+
+在[設定頁](docs/settings.png)的 **Overlay (字幕浮窗)** 區塊調整位置、透明度、字級或原文顯示，即可預覽樣式。預覽使用固定的日文和繁體中文範例，無須金鑰，也不會擷取音訊。
+
 ## 安裝與第一次使用
 
 1. 在 [Google AI Studio](https://aistudio.google.com/apikey) 建立自己的 Gemini API Key (介面金鑰)。請確認專案可使用下方選擇的即時翻譯模型。
