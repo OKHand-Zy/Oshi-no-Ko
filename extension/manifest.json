@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Live Page Translator",
+  "description": "Capture current tab audio and show low-latency Gemini Live Translate captions.",
+  "version": "0.6.1",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Live translation settings",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "toggle-live-translation": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Toggle live translation"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "offscreen",
+    "scripting",
+    "storage",
+    "tabCapture"
+  ],
+  "host_permissions": ["https://generativelanguage.googleapis.com/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com"
+  }
+}

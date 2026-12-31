@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Translate</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Live Translate</h1>
+        <button id="toggle" type="button" disabled>Start</button>
+      </header>
+      <div class="session">
+        <span id="sessionStatus">Inactive</span>
+        <button id="pause" type="button" class="secondary" disabled>Pause</button>
+        <button id="clear" type="button" class="secondary" disabled>Clear</button>
+      </div>
+      <div class="key">
+        <span id="keyStatus">Gemini API key</span>
+        <button id="options" type="button" class="secondary">Settings</button>
+      </div>
+      <p id="status" role="status"></p>
+      <label class="model">
+        Model
+        <select id="model" disabled></select>
+      </label>
+      <div class="pair language-position">
+        <label>
+          Target language
+          <select id="targetLanguageCode"></select>
+        </label>
+        <label>
+          Position
+          <select id="overlayPosition">
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="center">Center</option>
+          </select>
+        </label>
+      </div>
+      <label class="range">
+        Opacity
+        <input id="overlayOpacity" type="range" min="35" max="95" step="1">
+        <span id="opacityValue"></span>
+      </label>
+      <label class="range">
+        Font size
+        <input id="fontScale" type="range" min="75" max="150" step="5">
+        <span id="fontScaleValue"></span>
+      </label>
+      <div class="pair">
+        <label>
+          History blocks
+          <input id="maxCaptionLines" type="number" min="8" max="80" step="1" required>
+        </label>
+        <label>
+          Retention minutes
+          <input id="historyRetentionMinutes" type="number" min="1" max="240" step="1" required>
+        </label>
+      </div>
+      <label class="checkbox">
+        <input id="showOriginal" type="checkbox">
+        Show original text
+      </label>
+      <label class="checkbox">
+        <input id="overlayLocked" type="checkbox">
+        Lock window
+      </label>
+      <button id="resetWindow" type="button" class="secondary">Reset window</button>
+    </main>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

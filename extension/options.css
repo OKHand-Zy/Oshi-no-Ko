@@ -1,0 +1,136 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #f3f3f4;
+  background: #181718;
+  font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+main {
+  width: min(760px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 28px 0 40px;
+}
+
+header {
+  margin-bottom: 22px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 16px;
+}
+
+p {
+  margin-top: 6px;
+  color: #aaaab1;
+}
+
+section {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #211f20;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  color: #d8d8dc;
+  font-weight: 650;
+}
+
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+select,
+input[type="password"],
+input[type="number"] {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  padding: 9px;
+  color: #fff;
+  background: #302d2e;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: #fff;
+  background: #3a3738;
+  cursor: pointer;
+}
+
+#status {
+  color: #aaaab1;
+}
+
+
+.key-heading, .key-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.key-heading { justify-content: space-between; }
+.key-heading a { color: #ffab9f; }
+section p { margin: 0; color: #c6c3c4; }
+form { display: grid; gap: 12px; }
+#storageHint { font-size: 13px; }
+#saveKey { background: #bd3c32; font-weight: 650; }
+#keyStatus { color: #ffbcac; }
+.model-actions { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.model-actions button { flex-shrink: 0; padding: 7px 10px; font-size: 13px; }
+#modelStatus, #modelHint { font-size: 13px; }
+#modelStatus[data-state="error"] { color: #ffab9f; }
+.translation-fields label { min-width: 0; }
+.translation-fields, .connection-test {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 14px;
+}
+.connection-test {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 14px;
+}
+#testConnection { min-width: 136px; font-weight: 650; }
+#connectionStatus { font-size: 13px; }
+#connectionStatus[data-state="success"] { color: #8de2b0; }
+#connectionStatus[data-state="error"] { color: #ffab9f; }
+@media (max-width: 680px) {
+  .translation-fields, .connection-test { grid-template-columns: minmax(0, 1fr); }
+}
+button:disabled { cursor: default; opacity: 0.5; }
+button:enabled:hover { filter: brightness(1.16); }
+input { accent-color: #f48679; margin: 0; }
+input[type="checkbox"] { width: 16px; height: 16px; }

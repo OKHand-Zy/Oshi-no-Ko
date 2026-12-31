@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Translate Options</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Live Translate Options</h1>
+        <p>Manage your Gemini API key and caption preferences.</p>
+      </header>
+
+      <section>
+        <div class="key-heading">
+          <h2>Gemini API key</h2>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a key in Google AI Studio ↗</a>
+        </div>
+        <p>Starting translation sends this tab’s audio directly to Gemini. Usage counts toward your Google project and may incur charges.</p>
+        <form id="keyForm" autocomplete="off">
+          <label>
+            <span id="keyState">No key saved</span>
+            <input id="apiKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
+              placeholder="Paste your Gemini API key" aria-label="Gemini API key" aria-describedby="storageHint" required>
+          </label>
+          <label class="checkbox">
+            <input id="rememberKey" type="checkbox">
+            Remember on this device
+          </label>
+          <p id="storageHint">Entering a key automatically requests models from Google. Keys never sync. Chrome clears the key on exit unless you save it locally without encryption.</p>
+          <div class="key-actions">
+            <button id="saveKey" type="submit">Save key</button>
+            <button id="removeKey" type="button" disabled>Remove key</button>
+            <span id="keyStatus" role="status"></span>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Translation</h2>
+        <div class="translation-fields">
+          <label>
+            Model
+            <select id="model" aria-describedby="modelStatus modelHint" disabled></select>
+          </label>
+          <label>
+            Target language
+            <select id="targetLanguageCode"></select>
+          </label>
+        </div>
+        <div class="model-actions">
+          <p id="modelStatus" role="status"></p>
+          <button id="refreshModels" type="button" disabled>Refresh models</button>
+        </div>
+        <p id="modelHint">Save a new key to apply its selection. Switching models with a saved key reconnects translation and keeps your captions.</p>
+        <div class="connection-test">
+          <button id="testConnection" type="button" aria-describedby="connectionStatus" disabled>Test connection</button>
+          <p id="connectionStatus" role="status">Tests the key entered above, or the saved key if the field is blank. No audio is sent.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Overlay</h2>
+        <label>
+          Position
+          <select id="overlayPosition">
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="center">Center</option>
+          </select>
+        </label>
+
+        <label>
+          Opacity
+          <input id="overlayOpacity" type="range" min="35" max="95" step="1">
+          <span id="opacityValue"></span>
+        </label>
+
+        <label>
+          Font size
+          <input id="fontScale" type="range" min="75" max="150" step="5">
+          <span id="fontScaleValue"></span>
+        </label>
+
+        <label class="checkbox">
+          <input id="showOriginal" type="checkbox">
+          Show original text
+        </label>
+
+        <label class="checkbox">
+          <input id="overlayLocked" type="checkbox">
+          Lock window
+        </label>
+      </section>
+
+      <section>
+        <h2>History</h2>
+        <label>
+          History blocks
+          <input id="maxCaptionLines" type="number" min="8" max="80" step="1" required>
+        </label>
+
+        <label>
+          Retention minutes
+          <input id="historyRetentionMinutes" type="number" min="1" max="240" step="1" required>
+        </label>
+      </section>
+
+      <footer>
+        <button id="resetWindow" type="button">Reset window</button>
+        <button id="resetDefaults" type="button">Reset defaults</button>
+        <span id="status" role="status"></span>
+      </footer>
+    </main>
+    <script src="options.js" type="module"></script>
+  </body>
+</html>
