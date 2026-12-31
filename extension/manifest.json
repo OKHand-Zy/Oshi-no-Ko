@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Live Page Translator",
+  "name": "Oshi-no-Ko",
   "description": "Capture current tab audio and show low-latency Gemini Live Translate captions.",
   "version": "0.6.1",
   "minimum_chrome_version": "116",
   "action": {
-    "default_title": "Live translation settings",
+    "default_title": "Oshi-no-Ko",
     "default_popup": "popup.html"
   },
   "background": {

@@ -1,3 +1,4 @@
+import { INVALID_KEY_MESSAGE, normalizeApiKey } from "./api-key.js";
 import { API_KEY, readCredential, removeCredential, saveCredential } from "./credentials.js";
 import { testGeminiConnection } from "./gemini-live.js";
 import { getSettings } from "./settings.js";
@@ -43,7 +44,7 @@ testButton.addEventListener("click", async () => {
   testButton.textContent = "Testing…";
   showTestStatus("pending", `Connecting to ${label}…`);
   try {
-    const apiKey = draft ? draft.trim() : (await readCredential())?.key;
+    const apiKey = draft || (await readCredential())?.key;
     const { echoTargetLanguage } = await getSettings();
     if (signal.aborted) return;
     const result = await testGeminiConnection({
@@ -82,8 +83,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 async function refreshKeyState() {
-  const response = await chrome.runtime.sendMessage({ type: "GET_STATUS" });
-  if (!response?.ok) throw new Error("Could not load key status");
+  const response = await chrome.runtime.sendMessage({ type: "GET_STATUS" }).catch(() => null);
+  if (!response?.ok) {
+    status.textContent = "Could not read key status. Reload settings and try again.";
+    return false;
+  }
   const { keyStorage, active } = response;
   remember.checked = keyStorage === "local";
   remove.disabled = !keyStorage;
@@ -93,28 +97,32 @@ async function refreshKeyState() {
     ? (remember.checked ? "Saved on this device" : "Saved for this browser session")
     : "No key saved";
   status.textContent = active ? "Changing the key stops translation." : "";
+  return true;
 }
 
 async function updateKey(action, confirmation, selection) {
   let reuseList = false;
-  save.disabled = remove.disabled = field.disabled = true;
+  let keyUpdated = false;
+  save.disabled = remove.disabled = field.disabled = remember.disabled = true;
   model.disabled = true;
   picker.cancel();
   resetTest();
   try {
     await action();
+    keyUpdated = true;
     field.value = "";
     if (selection) {
       await chrome.storage.sync.set({ model: selection });
       reuseList = true;
     }
-    await refreshKeyState();
-    status.textContent = confirmation;
+    if (await refreshKeyState()) status.textContent = confirmation;
   } catch {
-    status.textContent = "Could not update the key. Reload settings and try again.";
-    remove.disabled = false;
+    await refreshKeyState();
+    status.textContent = keyUpdated
+      ? "Key saved, but the model could not be saved. Select the model again."
+      : "Could not update the key. Check the saved key status and try again.";
   } finally {
-    save.disabled = field.disabled = false;
+    save.disabled = field.disabled = remember.disabled = false;
     if (reuseList) picker.useSavedSelection();
     else picker.reload({ force: true });
   }
@@ -122,9 +130,9 @@ async function updateKey(action, confirmation, selection) {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const key = field.value.trim();
-  if (!key || /\s/.test(key)) {
-    status.textContent = "Enter a key without spaces.";
+  const key = normalizeApiKey(field.value);
+  if (!key) {
+    status.textContent = INVALID_KEY_MESSAGE;
     return;
   }
   void updateKey(() => saveCredential(key, remember.checked), "Key saved. Start translation to use it.", model.value);

@@ -1,3 +1,5 @@
+import { INVALID_KEY_MESSAGE, normalizeApiKey } from "./api-key.js";
+
 const LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Live audio/chat models also advertise bidiGenerateContent. Only the dedicated
@@ -19,8 +21,9 @@ function listError(status) {
   return "Gemini could not list models. Please refresh and try again.";
 }
 
-export async function listTranslationModels(apiKey, signal) {
-  if (!apiKey || /\s/.test(apiKey)) return { error: "Enter a Gemini API key without spaces." };
+export async function listTranslationModels(value, signal) {
+  const apiKey = normalizeApiKey(value);
+  if (!apiKey) return { error: INVALID_KEY_MESSAGE };
 
   const timeout = AbortSignal.timeout(12000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;

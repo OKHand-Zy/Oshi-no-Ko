@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, getSettings, normalizeTargetLanguage } from "./settings.js";
+import { DEFAULT_SETTINGS, SETTING_LIMITS, getSettings, normalizeSetting } from "./settings.js";
 import { populateTargetLanguages } from "./target-languages.js";
 
 export async function bindSettings() {
@@ -6,15 +6,13 @@ export async function bindSettings() {
   const model = document.querySelector("#model");
   const language = document.querySelector("#targetLanguageCode");
   populateTargetLanguages(language);
-  chrome.storage.sync.onChanged.addListener((changes) => {
-    if (changes.targetLanguageCode) {
-      language.value = normalizeTargetLanguage(changes.targetLanguageCode.newValue);
-    }
-  });
   const fields = Object.keys(DEFAULT_SETTINGS)
     .filter(name => name !== "model")
     .map((name) => document.getElementById(name))
     .filter(Boolean);
+  for (const field of fields) {
+    if (SETTING_LIMITS[field.id]) Object.assign(field, SETTING_LIMITS[field.id]);
+  }
 
   function showPercentages() {
     document.querySelector("#opacityValue").textContent = `${document.querySelector("#overlayOpacity").value}%`;
@@ -23,19 +21,24 @@ export async function bindSettings() {
 
   function render(settings) {
     for (const field of fields) {
-      if (field.type === "checkbox") {
-        field.checked = settings[field.id];
-      } else {
-        field.value = settings[field.id];
-      }
+      if (!Object.hasOwn(settings, field.id)) continue;
+      if (field.type === "checkbox") field.checked = settings[field.id];
+      else field.value = settings[field.id];
     }
     showPercentages();
   }
 
+  chrome.storage.sync.onChanged.addListener((changes) => {
+    const updates = {};
+    for (const { id } of fields) {
+      if (changes[id]) updates[id] = normalizeSetting(id, changes[id].newValue);
+    }
+    render(updates);
+  });
+
   async function save(changes, confirmation) {
     try {
       await chrome.storage.sync.set(changes);
-      await chrome.runtime.sendMessage({ type: "SETTINGS_UPDATED" });
       status.textContent = confirmation;
     } catch {
       render(await getSettings());

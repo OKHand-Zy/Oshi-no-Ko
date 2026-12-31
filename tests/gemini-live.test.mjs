@@ -224,3 +224,30 @@ test("transient failures retry with a limit and manual close cancels pending ret
   assert.equal(events.at(-1)[0], "error");
   assert.equal(sockets.length, 6);
 });
+
+test("the backpressure warning clears on recovery and resets between bursts", t => {
+  const { ws, live, events } = setup(t);
+  ws.onopen();
+  ws.receive({ setupComplete: {} });
+  for (let i = 0; i < 2; i++) {
+    ws.bufferedAmount = 600 * 1024;
+    assert.equal(live.sendAudio(audio), false);
+    assert.equal(events.at(-1)[0], "backpressure");
+    ws.bufferedAmount = 0;
+    assert.equal(live.sendAudio(audio), true);
+    assert.equal(events.at(-1)[0], "connected");
+  }
+});
+
+test("failed audio sends use normal retries without exposing connection details", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { ws, live, sockets, events } = setup(t);
+  ws.onopen();
+  ws.receive({ setupComplete: {} });
+  ws.send = () => { throw new Error(testKey); };
+  assert.equal(live.sendAudio(audio), false);
+  assert.equal(events.at(-1)[0], "reconnecting");
+  assert(!JSON.stringify(events).includes(testKey));
+  t.mock.timers.tick(500);
+  assert.equal(sockets.length, 2);
+});

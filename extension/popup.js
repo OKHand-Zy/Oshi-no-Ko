@@ -12,6 +12,7 @@ const model = document.querySelector("#model");
 let paused = false;
 let canToggle = false;
 let translatingHere = false;
+let refreshId = 0;
 
 function updateToggle() {
   toggle.disabled = !canToggle || (!translatingHere && model.disabled);
@@ -21,7 +22,7 @@ options.addEventListener("click", () => chrome.runtime.openOptionsPage());
 toggle.addEventListener("click", () => void refresh({ type: "TOGGLE_TRANSLATION" }));
 pause.addEventListener("click", () => void refresh({ type: "SET_PAUSED", paused: !paused }));
 clear.addEventListener("click", async () => {
-  const response = await chrome.runtime.sendMessage({ type: "CLEAR_CAPTIONS" });
+  const response = await chrome.runtime.sendMessage({ type: "CLEAR_CAPTIONS" }).catch(() => null);
   status.textContent = response?.ok ? "Captions cleared" : "Could not clear captions.";
 });
 
@@ -32,6 +33,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 });
 
 async function refresh(message = { type: "GET_STATUS" }) {
+  const id = ++refreshId;
   canToggle = false;
   toggle.disabled = pause.disabled = clear.disabled = true;
   try {
@@ -39,6 +41,7 @@ async function refresh(message = { type: "GET_STATUS" }) {
       chrome.runtime.sendMessage(message),
       chrome.tabs.query({ active: true, currentWindow: true })
     ]);
+    if (id !== refreshId) return;
     if (!response?.ok) {
       status.textContent = response?.error || "Could not read translation status.";
       return;
@@ -62,7 +65,7 @@ async function refresh(message = { type: "GET_STATUS" }) {
       : "Gemini API key required";
     status.textContent = response.error || "";
   } catch {
-    status.textContent = "Reopen the extension to try again.";
+    if (id === refreshId) status.textContent = "Reopen the extension to try again.";
   }
 }
 

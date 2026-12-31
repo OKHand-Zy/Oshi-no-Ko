@@ -9,8 +9,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return false;
   }
 
-  handleMessage(message).then(respond).catch(async () => {
-    await releaseCapture();
+  handleMessage(message).then(respond, async () => {
+    if (message.type === "START_CAPTURE") await releaseCapture();
     respond({ ok: false });
   });
   return true;
@@ -22,7 +22,7 @@ async function handleMessage(message) {
       await startCapture(message);
       return { ok: true };
     case "STOP_CAPTURE":
-      await stopCapture();
+      await stopCapture(capture);
       return { ok: true };
     case "SET_PAUSED":
       setPaused(Boolean(message.paused));
@@ -66,6 +66,12 @@ async function startCapture({ tabId, streamId, model, targetLanguageCode, echoTa
   source.connect(context.destination);
   await context.audioWorklet.addModule("audio-worklet.js");
 
+  const tracks = stream.getTracks();
+  if (!tracks.length || tracks.some(track => track.readyState === "ended")) {
+    throw new Error("Tab audio ended during startup");
+  }
+  for (const track of tracks) track.onended = () => void stopCapture(session);
+
   const worklet = new AudioWorkletNode(context, "pcm16-worklet", {
     numberOfInputs: 1,
     numberOfOutputs: 1,
@@ -73,6 +79,7 @@ async function startCapture({ tabId, streamId, model, targetLanguageCode, echoTa
     processorOptions: { targetSampleRate: 16000, chunkMs: 100 }
   });
   session.worklet = worklet;
+  worklet.onprocessorerror = () => void stopCapture(session, "Audio processing failed. Restart translation.");
   source.connect(worklet);
   // The processor outputs silence. Connect it so the audio graph keeps pulling frames.
   worklet.connect(context.destination);
@@ -88,7 +95,7 @@ async function startCapture({ tabId, streamId, model, targetLanguageCode, echoTa
         languageCode: transcript.languageCode ?? transcript.language_code
       });
     },
-    onError: (error) => void stopCapture(error)
+    onError: (error) => void stopCapture(session, error)
   });
 
   worklet.port.onmessage = ({ data }) => {
@@ -103,9 +110,6 @@ async function startCapture({ tabId, streamId, model, targetLanguageCode, echoTa
       session.silentChunks = 0;
     }
   };
-  for (const track of stream.getTracks()) {
-    track.onended = () => void stopCapture();
-  }
   session.live.connect(session.model);
 }
 
@@ -132,7 +136,10 @@ async function releaseCapture() {
   capture = null;
   if (!previous) return;
   previous.live?.close();
-  if (previous.worklet) previous.worklet.port.onmessage = null;
+  if (previous.worklet) {
+    previous.worklet.port.onmessage = null;
+    previous.worklet.onprocessorerror = null;
+  }
   for (const track of previous.stream.getTracks()) {
     track.onended = null;
     track.stop();
@@ -140,9 +147,12 @@ async function releaseCapture() {
   await previous.context?.close().catch(() => undefined);
 }
 
-async function stopCapture(error) {
-  if (!capture) return;
-  const { tabId } = capture;
-  await releaseCapture();
-  await chrome.runtime.sendMessage({ type: "OFFSCREEN_STOPPED", tabId, error });
+async function stopCapture(session, error) {
+  if (!session || capture !== session) return;
+  // Notify the worker immediately, before an asynchronous context close can
+  // delay this stop event until after the next capture has started.
+  await Promise.all([
+    releaseCapture(),
+    chrome.runtime.sendMessage({ type: "OFFSCREEN_STOPPED", tabId: session.tabId, error })
+  ]);
 }

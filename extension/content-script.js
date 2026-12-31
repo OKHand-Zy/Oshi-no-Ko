@@ -1,18 +1,13 @@
 (() => {
-  const ROOT_ID = "live-page-translator-root";
-  const MAX_ACTIVE_CHARS = 72;
-  const IDLE_SEGMENT_MS = 1400;
-  const MAX_HISTORY_BLOCKS = 80;
+  const ROOT_ID = "oshi-no-ko-root";
   const MIN_PANEL_WIDTH = 360;
   const MIN_PANEL_HEIGHT = 180;
-  const STRONG_ENDING = /[。！？!?]\s*$/;
-  const SOFT_ENDING = /[，、；;：:]\s*$/;
 
-  if (window.__livePageTranslatorMounted) {
+  if (window.__oshiNoKoMounted) {
     return;
   }
 
-  window.__livePageTranslatorMounted = true;
+  window.__oshiNoKoMounted = true;
 
   const host = document.createElement("div");
   host.id = ROOT_ID;
@@ -32,8 +27,8 @@
         width: calc(100vw - 36px);
         height: min(70vh, 520px);
         z-index: 2147483647;
-        min-height: 180px;
-        min-width: 360px;
+        min-height: min(180px, 100vh - 16px);
+        min-width: min(360px, 100vw - 16px);
         max-width: calc(100vw - 16px);
         max-height: calc(100vh - 16px);
         border-radius: 8px;
@@ -141,10 +136,10 @@
       }
 
       .captions {
+        box-sizing: border-box;
         padding: 18px 22px 56px;
         overflow: auto;
         height: calc(100% - 52px);
-        scroll-behavior: smooth;
         scroll-padding-bottom: 56px;
       }
 
@@ -202,7 +197,8 @@
         overflow-wrap: anywhere;
       }
 
-      .panel[data-show-original="false"] .source {
+      .panel[data-show-original="false"] .source,
+      .panel[data-show-original="false"] .caption-block:has(.translation:empty) {
         display: none;
       }
 
@@ -220,7 +216,7 @@
           left: 8px;
           top: 8px;
           width: calc(100vw - 16px);
-          min-width: 280px;
+          min-width: min(280px, 100vw - 16px);
         }
 
         .panel[data-position="bottom"] {
@@ -242,10 +238,10 @@
         }
       }
     </style>
-    <section class="panel" role="region" aria-label="Live translation captions">
+    <section class="panel" role="region" aria-label="Oshi-no-Ko captions">
       <div class="toolbar">
-        <div class="brand">Live Translate</div>
-        <div class="session-state" data-session-state="inactive">Inactive</div>
+        <div class="brand">Oshi-no-Ko</div>
+        <div class="session-state" data-session-state data-state="inactive">Inactive</div>
         <div class="status" data-status>Idle</div>
         <button class="close" type="button" aria-label="Stop live translation">×</button>
       </div>
@@ -258,41 +254,37 @@
 
   const statusEl = shadow.querySelector("[data-status]");
   const sessionStateEl = shadow.querySelector("[data-session-state]");
-  const captionsEl = shadow.querySelector(".captions");
-  const linesEl = shadow.querySelector("[data-lines]");
+  const captions = createCaptionHistory(shadow.querySelector("[data-lines]"));
   const closeButton = shadow.querySelector(".close");
   const panelEl = shadow.querySelector(".panel");
   const toolbarEl = shadow.querySelector(".toolbar");
   const resizeHandleEl = shadow.querySelector("[data-resize-handle]");
 
-  const blocks = [];
-  let activeBlock = null;
-  let activeSourceTranscript = "";
-  let activeTranslationTranscript = "";
-  let lastOutputAt = 0;
-  let lastInputAt = 0;
-  let clearedAt = 0;
   let settings = {};
   let removeTimer = null;
-  let overlayBounds = null;
   let interaction = null;
 
   // Tab capture can outlive the document. Stop when its controls disappear.
   closeButton.addEventListener("click", closeOverlay);
   window.addEventListener("pagehide", closeOverlay);
 
-  toolbarEl.addEventListener("pointerdown", startDrag);
-  resizeHandleEl.addEventListener("pointerdown", startResize);
-  window.addEventListener("resize", clampPanelToViewport);
+  for (const handle of [toolbarEl, resizeHandleEl]) {
+    handle.addEventListener("pointerdown", startInteraction);
+    handle.addEventListener("pointermove", handlePointerMove);
+    handle.addEventListener("pointerup", finishInteraction);
+    handle.addEventListener("pointercancel", finishInteraction);
+    handle.addEventListener("lostpointercapture", finishInteraction);
+  }
+  window.addEventListener("resize", renderPanelBounds);
 
   chrome.runtime.onMessage.addListener(handleMessage);
 
-  function handleMessage(message) {
+  function handleMessage(message, _sender, respond) {
     switch (message?.type) {
       case "TRANSLATOR_SESSION_STARTED":
         clearTimeout(removeTimer);
         removeTimer = null;
-        clearCaptions();
+        captions.clear();
         applySettings(message.settings);
         setSessionState("active");
         setStatus(`Target ${message.targetLanguageCode}`);
@@ -311,208 +303,102 @@
         setStatus(formatStatus(message.status, message.detail));
         break;
       case "TRANSLATOR_CLEAR_CAPTIONS":
-        clearCaptions();
+        captions.clear();
         break;
       case "TRANSLATOR_INPUT_TRANSCRIPT":
-        updateInput(message.text);
+        captions.update("source", message.text);
         break;
       case "TRANSLATOR_OUTPUT_TRANSCRIPT":
-        updateOutput(message.text);
+        captions.update("translation", message.text);
         break;
       case "TRANSLATOR_SESSION_STOPPED":
         setSessionState("inactive");
         setStatus(message.error || "Stopped");
+        clearTimeout(removeTimer);
         removeTimer = setTimeout(removeOverlay, message.error ? 8000 : 500);
         break;
       default:
-        break;
+        return;
     }
+    respond({ ok: true });
   }
 
-  function applySettings(nextSettings = {}) {
-    settings = {
-      ...settings,
-      ...nextSettings
-    };
-    if (Object.prototype.hasOwnProperty.call(nextSettings, "overlayBounds")) {
-      overlayBounds = normalizeBounds(nextSettings.overlayBounds);
-    } else if (!overlayBounds && settings.overlayBounds) {
-      overlayBounds = normalizeBounds(settings.overlayBounds);
-    }
-    const opacity = Math.min(95, Math.max(35, Number(settings.overlayOpacity) || 82));
-    const alpha = opacity / 100;
-    const fontScale = Math.min(150, Math.max(75, Number(settings.fontScale) || 100)) / 100;
+  function applySettings(nextSettings) {
+    settings = nextSettings;
+    const alpha = settings.overlayOpacity / 100;
+    const fontScale = settings.fontScale / 100;
     panelEl.style.background = `rgba(28, 26, 27, ${alpha})`;
     panelEl.style.setProperty("--source-font-size", `${Math.round(21 * fontScale)}px`);
     panelEl.style.setProperty("--translation-font-size", `${Math.round(24 * fontScale)}px`);
     panelEl.style.setProperty("--source-font-size-mobile", `${Math.round(17 * fontScale)}px`);
     panelEl.style.setProperty("--translation-font-size-mobile", `${Math.round(19 * fontScale)}px`);
-    panelEl.dataset.showOriginal = String(settings.showOriginal !== false);
-    panelEl.dataset.locked = String(Boolean(settings.overlayLocked));
-    if (overlayBounds) {
-      applyPanelBounds(overlayBounds);
-    } else {
-      clearPanelBounds();
-    }
-    trimHistory();
-    renderCaptions();
+    panelEl.dataset.showOriginal = String(settings.showOriginal);
+    panelEl.dataset.locked = String(settings.overlayLocked);
+    captions.setLimits(settings);
+    renderPanelBounds();
   }
 
-  function startDrag(event) {
-    if (settings.overlayLocked) {
-      return;
-    }
-    if (event.button !== 0 || event.target === closeButton) {
-      return;
-    }
-
-    const rect = panelEl.getBoundingClientRect();
+  function startInteraction(event) {
+    if (interaction || settings.overlayLocked || event.button !== 0 || event.target === closeButton) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     interaction = {
-      type: "drag",
+      resize: event.currentTarget === resizeHandleEl,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height
+      rect: panelEl.getBoundingClientRect()
     };
-    toolbarEl.setPointerCapture(event.pointerId);
-    toolbarEl.addEventListener("pointermove", handlePointerMove);
-    toolbarEl.addEventListener("pointerup", finishInteraction);
-    toolbarEl.addEventListener("pointercancel", finishInteraction);
-  }
-
-  function startResize(event) {
-    if (settings.overlayLocked) {
-      return;
-    }
-    if (event.button !== 0) {
-      return;
-    }
-
-    const rect = panelEl.getBoundingClientRect();
-    interaction = {
-      type: "resize",
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height
-    };
-    resizeHandleEl.setPointerCapture(event.pointerId);
-    resizeHandleEl.addEventListener("pointermove", handlePointerMove);
-    resizeHandleEl.addEventListener("pointerup", finishInteraction);
-    resizeHandleEl.addEventListener("pointercancel", finishInteraction);
   }
 
   function handlePointerMove(event) {
-    if (!interaction || event.pointerId !== interaction.pointerId) {
-      return;
-    }
-
+    if (event.pointerId !== interaction?.pointerId || settings.overlayLocked) return;
     event.preventDefault();
-    const deltaX = event.clientX - interaction.startX;
-    const deltaY = event.clientY - interaction.startY;
-
-    if (interaction.type === "drag") {
-      overlayBounds = clampBounds({
-        left: interaction.left + deltaX,
-        top: interaction.top + deltaY,
-        width: interaction.width,
-        height: interaction.height
-      });
-    } else {
-      overlayBounds = clampBounds({
-        left: interaction.left,
-        top: interaction.top,
-        width: interaction.width + deltaX,
-        height: interaction.height + deltaY
-      });
-    }
-
-    applyPanelBounds(overlayBounds);
+    const { rect, startX, startY, resize } = interaction;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    interaction.bounds = {
+      left: resize ? rect.left : rect.left + dx,
+      top: resize ? rect.top : rect.top + dy,
+      width: resize ? rect.width + dx : rect.width,
+      height: resize ? rect.height + dy : rect.height
+    };
+    renderPanelBounds();
   }
 
   function finishInteraction(event) {
-    if (!interaction || event.pointerId !== interaction.pointerId) {
-      return;
-    }
-
-    const target = interaction.type === "drag" ? toolbarEl : resizeHandleEl;
-    target.releasePointerCapture(event.pointerId);
-    target.removeEventListener("pointermove", handlePointerMove);
-    target.removeEventListener("pointerup", finishInteraction);
-    target.removeEventListener("pointercancel", finishInteraction);
+    if (event.pointerId !== interaction?.pointerId) return;
+    const { bounds } = interaction;
     interaction = null;
+    if (!bounds) return;
+    settings.overlayBounds = clampBounds(bounds);
+    void chrome.storage.sync.set({ overlayBounds: settings.overlayBounds }).catch(() => {
+      setStatus("Could not save window position.");
+    });
+  }
 
-    if (overlayBounds) {
-      void chrome.storage.sync.set({ overlayBounds });
+  function renderPanelBounds() {
+    // A temporary viewport resize must not overwrite the user's preferred bounds.
+    const bounds = interaction?.bounds ?? settings.overlayBounds;
+    const rect = bounds && clampBounds(bounds);
+    panelEl.dataset.customBounds = String(Boolean(rect));
+    panelEl.dataset.position = rect ? "custom" : settings.overlayPosition;
+    for (const key of ["left", "top", "width", "height"]) {
+      panelEl.style[key] = rect ? rect[key] + "px" : "";
     }
-  }
-
-  function applyPanelBounds(bounds) {
-    const clamped = clampBounds(bounds);
-    overlayBounds = clamped;
-    panelEl.dataset.customBounds = "true";
-    panelEl.dataset.position = "custom";
-    panelEl.style.left = `${clamped.left}px`;
-    panelEl.style.top = `${clamped.top}px`;
-    panelEl.style.width = `${clamped.width}px`;
-    panelEl.style.height = `${clamped.height}px`;
-  }
-
-  function clearPanelBounds() {
-    panelEl.dataset.customBounds = "false";
-    panelEl.dataset.position = ["top", "bottom", "center"].includes(settings.overlayPosition)
-      ? settings.overlayPosition
-      : "top";
-    panelEl.style.left = "";
-    panelEl.style.top = "";
-    panelEl.style.width = "";
-    panelEl.style.height = "";
-  }
-
-  function clampPanelToViewport() {
-    if (!overlayBounds) {
-      return;
-    }
-    applyPanelBounds(overlayBounds);
-    void chrome.storage.sync.set({ overlayBounds });
   }
 
   function clampBounds(bounds) {
     const margin = 8;
-    const maxWidth = Math.max(MIN_PANEL_WIDTH, window.innerWidth - margin * 2);
-    const maxHeight = Math.max(MIN_PANEL_HEIGHT, window.innerHeight - margin * 2);
-    const width = Math.min(Math.max(bounds.width, Math.min(MIN_PANEL_WIDTH, maxWidth)), maxWidth);
-    const height = Math.min(Math.max(bounds.height, Math.min(MIN_PANEL_HEIGHT, maxHeight)), maxHeight);
-    const left = Math.min(Math.max(bounds.left, margin), window.innerWidth - width - margin);
-    const top = Math.min(Math.max(bounds.top, margin), window.innerHeight - height - margin);
+    const maxWidth = Math.max(1, window.innerWidth - margin * 2);
+    const maxHeight = Math.max(1, window.innerHeight - margin * 2);
+    const width = Math.min(Math.max(bounds.width, MIN_PANEL_WIDTH), maxWidth);
+    const height = Math.min(Math.max(bounds.height, MIN_PANEL_HEIGHT), maxHeight);
     return {
-      left: Math.round(left),
-      top: Math.round(top),
+      left: Math.round(Math.max(margin, Math.min(bounds.left, window.innerWidth - width - margin))),
+      top: Math.round(Math.max(margin, Math.min(bounds.top, window.innerHeight - height - margin))),
       width: Math.round(width),
       height: Math.round(height)
     };
-  }
-
-  function normalizeBounds(bounds) {
-    if (!bounds || typeof bounds !== "object") {
-      return null;
-    }
-    const values = ["left", "top", "width", "height"].map((key) => Number(bounds[key]));
-    if (values.some((value) => !Number.isFinite(value))) {
-      return null;
-    }
-    return clampBounds({
-      left: values[0],
-      top: values[1],
-      width: values[2],
-      height: values[3]
-    });
   }
 
   function setStatus(text) {
@@ -524,236 +410,6 @@
     const normalized = ["active", "paused", "inactive"].includes(state) ? state : "inactive";
     sessionStateEl.dataset.state = normalized;
     sessionStateEl.textContent = normalized[0].toUpperCase() + normalized.slice(1);
-  }
-
-  function updateInput(text) {
-    const incoming = normalizeCaptionText(text);
-    if (!incoming) {
-      return;
-    }
-
-    const now = Date.now();
-    if (clearedAt && now - clearedAt < IDLE_SEGMENT_MS) {
-      activeBlock = pushBlock(now);
-      activeSourceTranscript = incoming;
-      activeTranslationTranscript = "";
-      clearedAt = 0;
-    } else if (!activeBlock || shouldStartSourceBlock(activeSourceTranscript, incoming, now)) {
-      activeBlock = pushBlock(now);
-      activeSourceTranscript = incoming;
-      activeTranslationTranscript = "";
-    } else {
-      activeSourceTranscript = mergeCaptionText(activeSourceTranscript, incoming);
-    }
-
-    activeBlock.sourceText = activeSourceTranscript;
-    lastInputAt = now;
-    renderCaptions({ follow: shouldAutoFollow() });
-  }
-
-  function updateOutput(text) {
-    const incoming = normalizeCaptionText(text);
-    if (!incoming) {
-      return;
-    }
-
-    const now = Date.now();
-    const shouldStart = !activeBlock || shouldStartTranslationBlock(activeTranslationTranscript, incoming, now);
-
-    if (clearedAt && now - clearedAt < IDLE_SEGMENT_MS) {
-      activeBlock = pushBlock(now);
-      activeSourceTranscript = "";
-      activeTranslationTranscript = incoming;
-      clearedAt = 0;
-    } else if (shouldStart) {
-      activeBlock = pushBlock(now);
-      activeSourceTranscript = "";
-      activeTranslationTranscript = incoming;
-    } else {
-      activeTranslationTranscript = mergeCaptionText(activeTranslationTranscript, incoming);
-    }
-
-    activeBlock.translatedText = activeTranslationTranscript;
-    lastOutputAt = now;
-    renderCaptions({ follow: shouldAutoFollow() });
-  }
-
-  function shouldStartSourceBlock(current, incoming, now) {
-    if (now - lastInputAt > IDLE_SEGMENT_MS && activeBlock?.sourceText) {
-      return true;
-    }
-    if (current.length >= MAX_ACTIVE_CHARS * 2 && !incoming.startsWith(current)) {
-      return true;
-    }
-    if (STRONG_ENDING.test(current) && !incoming.startsWith(current)) {
-      return true;
-    }
-    return false;
-  }
-
-  function shouldStartTranslationBlock(current, incoming, now) {
-    if (now - lastOutputAt > IDLE_SEGMENT_MS) {
-      return true;
-    }
-    if (current.length >= MAX_ACTIVE_CHARS * 2 && !incoming.startsWith(current)) {
-      return true;
-    }
-    if (STRONG_ENDING.test(current) && !incoming.startsWith(current)) {
-      return true;
-    }
-    return false;
-  }
-
-  function mergeCaptionText(current, incoming) {
-    if (incoming === current || current.endsWith(incoming)) {
-      return current;
-    }
-    if (incoming.startsWith(current)) {
-      return incoming;
-    }
-
-    const overlap = findOverlap(current, incoming);
-    if (overlap > 0) {
-      return current + incoming.slice(overlap);
-    }
-
-    return `${current}${needsSpace(current, incoming) ? " " : ""}${incoming}`;
-  }
-
-  function splitCaptionText(text) {
-    const output = [];
-    let remaining = text;
-
-    while (remaining.length > MAX_ACTIVE_CHARS) {
-      const cutAt = findSegmentCut(remaining, MAX_ACTIVE_CHARS);
-      output.push(remaining.slice(0, cutAt).trim());
-      remaining = remaining.slice(cutAt).trim();
-    }
-
-    if (remaining) {
-      output.push(remaining);
-    }
-
-    return output;
-  }
-
-  function findSegmentCut(text, maxLength) {
-    const windowText = text.slice(0, maxLength + 1);
-    const strongIndex = Math.max(
-      windowText.lastIndexOf("。"),
-      windowText.lastIndexOf("！"),
-      windowText.lastIndexOf("？"),
-      windowText.lastIndexOf("!"),
-      windowText.lastIndexOf("?")
-    );
-    if (strongIndex >= Math.floor(maxLength * 0.45)) {
-      return strongIndex + 1;
-    }
-
-    const softIndexes = ["，", "、", "；", ";", "：", ":"].map((mark) => windowText.lastIndexOf(mark));
-    const softIndex = Math.max(...softIndexes);
-    if (softIndex >= Math.floor(maxLength * 0.65)) {
-      return softIndex + 1;
-    }
-
-    const spaceIndex = windowText.lastIndexOf(" ");
-    if (spaceIndex >= Math.floor(maxLength * 0.65)) {
-      return spaceIndex + 1;
-    }
-
-    return maxLength;
-  }
-
-  function pushBlock(createdAt = Date.now()) {
-    const block = {
-      sourceText: "",
-      translatedText: "",
-      createdAt
-    };
-    blocks.push(block);
-    trimHistory();
-    return block;
-  }
-
-  function findOverlap(left, right) {
-    const max = Math.min(left.length, right.length);
-    for (let size = max; size > 0; size -= 1) {
-      if (left.slice(-size) === right.slice(0, size)) {
-        return size;
-      }
-    }
-    return 0;
-  }
-
-  function needsSpace(left, right) {
-    const leftChar = left[left.length - 1] ?? "";
-    const rightChar = right[0] ?? "";
-    return /[A-Za-z0-9]/.test(leftChar) && /[A-Za-z0-9]/.test(rightChar);
-  }
-
-  function trimHistory() {
-    const maxBlocks = Math.min(
-      MAX_HISTORY_BLOCKS,
-      Math.max(8, Number(settings.maxCaptionLines) || MAX_HISTORY_BLOCKS)
-    );
-    const retentionMs = Math.max(
-      1,
-      Number(settings.historyRetentionMinutes) || 30
-    ) * 60 * 1000;
-    const oldestAllowed = Date.now() - retentionMs;
-    while (blocks.length > 1 && blocks[0].createdAt < oldestAllowed) {
-      blocks.shift();
-    }
-    const removeCount = Math.max(0, blocks.length - maxBlocks);
-    if (removeCount > 0) {
-      blocks.splice(0, removeCount);
-    }
-  }
-
-  function renderCaptions(options = {}) {
-    trimHistory();
-    linesEl.textContent = "";
-    for (const block of blocks) {
-      const sourceLines = splitCaptionText(block.sourceText);
-      const translatedLines = splitCaptionText(block.translatedText);
-      const maxRows = Math.max(sourceLines.length, translatedLines.length, 1);
-
-      for (let index = 0; index < maxRows; index += 1) {
-        const sourceText = sourceLines[index] ?? "";
-        const translatedText = translatedLines[index] ?? "";
-        if (!sourceText && !translatedText) {
-          continue;
-        }
-
-        const blockEl = document.createElement("div");
-        blockEl.className = "caption-block";
-
-        const sourceEl = document.createElement("div");
-        sourceEl.className = "source";
-        sourceEl.textContent = sourceText || " ";
-        blockEl.appendChild(sourceEl);
-
-        const translationEl = document.createElement("div");
-        translationEl.className = "translation";
-        translationEl.textContent = translatedText || " ";
-        blockEl.appendChild(translationEl);
-
-        linesEl.appendChild(blockEl);
-      }
-    }
-
-    if (options.follow) {
-      captionsEl.scrollTop = captionsEl.scrollHeight;
-    }
-  }
-
-  function shouldAutoFollow() {
-    const distanceFromBottom = captionsEl.scrollHeight - captionsEl.scrollTop - captionsEl.clientHeight;
-    return distanceFromBottom < 80;
-  }
-
-  function normalizeCaptionText(text) {
-    return String(text ?? "").replace(/\s+/g, " ").trim();
   }
 
   function formatStatus(status, detail) {
@@ -774,19 +430,9 @@
     clearTimeout(removeTimer);
     window.removeEventListener("pagehide", closeOverlay);
     chrome.runtime.onMessage.removeListener(handleMessage);
-    window.removeEventListener("resize", clampPanelToViewport);
+    window.removeEventListener("resize", renderPanelBounds);
+    captions.clear();
     host.remove();
-    window.__livePageTranslatorMounted = false;
-  }
-
-  function clearCaptions() {
-    blocks.length = 0;
-    activeBlock = null;
-    activeSourceTranscript = "";
-    activeTranslationTranscript = "";
-    lastInputAt = 0;
-    lastOutputAt = 0;
-    clearedAt = Date.now();
-    renderCaptions();
+    window.__oshiNoKoMounted = false;
   }
 })();

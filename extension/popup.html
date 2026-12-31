@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Live Translate</title>
+    <title>Oshi-no-Ko</title>
+    <link rel="stylesheet" href="controls.css">
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
     <main>
       <header>
-        <h1>Live Translate</h1>
+        <h1>Oshi-no-Ko</h1>
         <button id="toggle" type="button" disabled>Start</button>
       </header>
       <div class="session">
@@ -42,22 +43,22 @@
       </div>
       <label class="range">
         Opacity
-        <input id="overlayOpacity" type="range" min="35" max="95" step="1">
+        <input id="overlayOpacity" type="range">
         <span id="opacityValue"></span>
       </label>
       <label class="range">
         Font size
-        <input id="fontScale" type="range" min="75" max="150" step="5">
+        <input id="fontScale" type="range">
         <span id="fontScaleValue"></span>
       </label>
       <div class="pair">
         <label>
           History blocks
-          <input id="maxCaptionLines" type="number" min="8" max="80" step="1" required>
+          <input id="maxCaptionLines" type="number" required>
         </label>
         <label>
           Retention minutes
-          <input id="historyRetentionMinutes" type="number" min="1" max="240" step="1" required>
+          <input id="historyRetentionMinutes" type="number" required>
         </label>
       </div>
       <label class="checkbox">

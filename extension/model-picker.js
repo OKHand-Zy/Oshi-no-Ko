@@ -24,6 +24,7 @@ export function bindModelPicker(onReset = () => {}) {
   function cancel() {
     clearTimeout(timer);
     request?.abort();
+    if (refresh) refresh.disabled = true;
   }
 
   function ready(draft) {
@@ -44,7 +45,7 @@ export function bindModelPicker(onReset = () => {}) {
     try {
       const draft = field?.value;
       const result = draft
-        ? await listTranslationModels(draft.trim(), signal)
+        ? await listTranslationModels(draft, signal)
         : await chrome.runtime.sendMessage({ type: "LIST_MODELS", refresh: force });
       if (signal.aborted) return;
       if (result?.missingKey) {

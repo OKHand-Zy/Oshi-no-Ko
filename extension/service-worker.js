@@ -1,6 +1,6 @@
 import { API_KEY, readCredential } from "./credentials.js";
 import { listTranslationModels } from "./models.js";
-import { DEFAULT_SETTINGS, getSettings, normalizeModel } from "./settings.js";
+import { DEFAULT_SETTINGS, OVERLAY_DEFAULTS, getSettings, normalizeModel } from "./settings.js";
 
 const OFFSCREEN_PATH = "offscreen.html";
 const OFFSCREEN_URL = chrome.runtime.getURL(OFFSCREEN_PATH);
@@ -11,16 +11,22 @@ const LAST_ERROR = "lastTranslationError";
 let catalog = null;
 
 async function getSavedModels(refresh) {
-  if (catalog && !refresh && Date.now() < catalog.expires) return catalog.result;
+  if (catalog && (!catalog.expires || (!refresh && Date.now() < catalog.expires))) {
+    return catalog.result;
+  }
   const controller = new AbortController();
-  const request = { controller, expires: Date.now() + 60000 };
-  catalog = request;
-  request.result = readCredential().then(credential => credential
+  const result = readCredential().then(credential => credential
     ? listTranslationModels(credential.key, controller.signal)
     : { missingKey: true });
-  const result = await request.result;
-  if (catalog === request && !result.models) catalog = null;
-  return result;
+  const request = { controller, result, expires: null };
+  catalog = request;
+  try {
+    const response = await result;
+    if (response.models) request.expires = Date.now() + 60000;
+    return response;
+  } finally {
+    if (catalog === request && !request.expires) catalog = null;
+  }
 }
 
 // Serialize controls, but let the offscreen document request its key during startup.
@@ -41,13 +47,12 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  // The popup can close immediately after saving. Apply the change from the worker.
-  if (area === "sync" && changes.model) {
-    void enqueue(async () => {
-      if (await hasOffscreenDocument()) {
-        await sendToOffscreen({ type: "SET_MODEL", model: normalizeModel(changes.model.newValue) });
-      }
-    });
+  // A popup may close as soon as it saves. Apply synced changes from the worker.
+  if (area === "sync") {
+    const overlayChanged = Object.keys(OVERLAY_DEFAULTS).some(name => changes[name]);
+    if (!changes.model && !overlayChanged) return;
+    void enqueue(() => applySessionSettings(changes.model, overlayChanged));
+    return;
   }
   if ((area === "local" || area === "session") && changes[API_KEY]) {
     catalog?.controller.abort();
@@ -60,6 +65,19 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+async function applySessionSettings(modelChange, overlayChanged) {
+  const session = await getCapture();
+  if (!session) return;
+  if (modelChange) {
+    await sendToOffscreen({ type: "SET_MODEL", model: normalizeModel(modelChange.newValue) });
+  }
+  if (overlayChanged) {
+    await sendToTab(session.tabId, {
+      type: "TRANSLATOR_SETTINGS_UPDATED", settings: await getSettings()
+    });
+  }
+}
+
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "toggle-live-translation" && tab?.id) {
     void enqueue(() => toggleSession(tab.id));
@@ -67,7 +85,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || message?.target === "offscreen") return false;
+  if (sender.id !== chrome.runtime.id || !message?.type || message.target === "offscreen") return false;
 
   let response;
   if (sender.url === OFFSCREEN_URL && !sender.tab) {
@@ -76,7 +94,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     response = message.type === "LIST_MODELS"
       ? getSavedModels(message.refresh)
       : enqueue(() => handleControls(message));
-  } else if (message?.type === "USER_STOP" && sender.tab?.id) {
+  } else if (message.type === "USER_STOP" && sender.tab?.id) {
     response = enqueue(() => stopSession(sender.tab.id));
   } else {
     return false;
@@ -133,17 +151,7 @@ async function handleControls(message) {
     case "CLEAR_CAPTIONS": {
       const session = await getCapture();
       if (!session) return { ok: false, error: "No active session." };
-      await sendToTab(session.tabId, { type: "TRANSLATOR_CLEAR_CAPTIONS" });
-      return { ok: true };
-    }
-    case "SETTINGS_UPDATED": {
-      const session = await getCapture();
-      if (session) {
-        await sendToTab(session.tabId, {
-          type: "TRANSLATOR_SETTINGS_UPDATED", settings: await getSettings()
-        });
-      }
-      return { ok: true };
+      return { ok: await sendToTab(session.tabId, { type: "TRANSLATOR_CLEAR_CAPTIONS" }) };
     }
     default:
       return { ok: false, error: "Unknown action." };
@@ -165,17 +173,21 @@ async function toggleSession(tabId) {
   const settings = await getSettings();
   await chrome.storage.session.remove(LAST_ERROR);
   try {
-    await chrome.scripting.executeScript({ target: { tabId }, files: ["content-script.js"] });
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["captions.js", "content-script.js"] });
   } catch {
     await finishSession(tabId, "Open a regular webpage and try again.");
     return;
   }
 
-  await sendToTab(tabId, {
+  const delivered = await sendToTab(tabId, {
     type: "TRANSLATOR_SESSION_STARTED",
     targetLanguageCode: settings.targetLanguageCode,
     settings
   });
+  if (!delivered) {
+    await finishSession(tabId, "Could not open captions. Reload the tab and try again.");
+    return;
+  }
 
   try {
     if (!await hasOffscreenDocument()) {
@@ -234,8 +246,13 @@ function sendToOffscreen(message) {
 }
 
 async function sendToTab(tabId, message) {
-  // Navigation or tab closure can remove the overlay before capture ends.
-  await chrome.tabs.sendMessage(tabId, message).catch(() => undefined);
+  try {
+    const response = await chrome.tabs.sendMessage(tabId, message);
+    return response?.ok === true;
+  } catch {
+    // The tab may navigate or close between injection and the first message.
+    return false;
+  }
 }
 
 async function getSessionStatus() {

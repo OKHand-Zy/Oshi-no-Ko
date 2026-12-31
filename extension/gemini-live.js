@@ -1,3 +1,4 @@
+import { INVALID_KEY_MESSAGE, normalizeApiKey } from "./api-key.js";
 import { normalizeModel } from "./settings.js";
 import { isTranslationModel, modelLabel } from "./models.js";
 
@@ -31,10 +32,9 @@ function rejection({ code, status, message, reason }) {
 }
 
 // Use the real Live Translate setup, but never start audio capture or retry.
-export function testGeminiConnection({ apiKey, model, targetLanguageCode, echoTargetLanguage, signal }) {
-  if (!apiKey || /\s/.test(apiKey)) {
-    return Promise.resolve({ ok: false, error: "Enter a Gemini API key without spaces." });
-  }
+export function testGeminiConnection({ apiKey: value, model, targetLanguageCode, echoTargetLanguage, signal }) {
+  const apiKey = normalizeApiKey(value);
+  if (!apiKey) return Promise.resolve({ ok: false, error: INVALID_KEY_MESSAGE });
   if (!isTranslationModel(model)) {
     return Promise.resolve({ ok: false, error: "Select a Live Translate model." });
   }
@@ -64,6 +64,7 @@ export function createGeminiLive({
   apiKey, targetLanguageCode, echoTargetLanguage, onStatus, onTranscript, onError, maxRetries = MAX_RETRIES
 }) {
   const url = new URL(ENDPOINT);
+  const decoder = new TextDecoder();
   url.searchParams.set("key", apiKey);
   const config = {
     generationConfig: {
@@ -79,11 +80,12 @@ export function createGeminiLive({
   let ready = false;
   let timer = null;
   let retries = 0;
-  let dropped = 0;
+  let backpressure = false;
 
   function close() {
     clearTimeout(timer);
     ready = false;
+    backpressure = false;
     if (!socket) return;
     socket.onopen = socket.onmessage = socket.onclose = null;
     socket.close(1000);
@@ -113,6 +115,16 @@ export function createGeminiLive({
     openSocket();
   }
 
+  function send(message) {
+    try {
+      socket.send(JSON.stringify(message));
+      return true;
+    } catch {
+      reconnect();
+      return false;
+    }
+  }
+
   function openSocket() {
     close();
     onStatus("connecting", `Opening ${modelLabel(model)}`);
@@ -128,16 +140,12 @@ export function createGeminiLive({
     socket.onopen = () => {
       clearTimeout(timer);
       timer = setTimeout(() => reconnect(TIMEOUT_ERROR), 12000);
-      try {
-        socket.send(JSON.stringify({ setup: { model: `models/${model}`, ...config } }));
-      } catch {
-        reconnect();
-      }
+      send({ setup: { model: `models/${model}`, ...config } });
     };
     socket.onmessage = ({ data }) => {
       let message;
       try {
-        const text = typeof data === "string" ? data : new TextDecoder().decode(data);
+        const text = typeof data === "string" ? data : decoder.decode(data);
         message = JSON.parse(text);
       } catch {
         return;
@@ -184,12 +192,17 @@ export function createGeminiLive({
       return false;
     }
     if (socket.bufferedAmount > SOFT_BACKPRESSURE_BYTES) {
-      if (dropped++ % 20 === 0) onStatus("backpressure", "Dropping delayed audio");
+      if (!backpressure) onStatus("backpressure", "Dropping delayed audio");
+      backpressure = true;
       return false;
     }
     const data = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-    socket.send(JSON.stringify({ realtimeInput: { audio: { data, mimeType: "audio/pcm;rate=16000" } } }));
-    return true;
+    const sent = send({ realtimeInput: { audio: { data, mimeType: "audio/pcm;rate=16000" } } });
+    if (sent && backpressure) {
+      backpressure = false;
+      onStatus("connected", modelLabel(model));
+    }
+    return sent;
   }
 
   return { connect, close, sendAudio };

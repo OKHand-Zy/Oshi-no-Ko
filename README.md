@@ -1,4 +1,4 @@
-# Live Page Translator
+# Oshi-no-Ko
 
 這個 Chrome 擴充功能會擷取目前分頁的聲音，直接送到 Gemini Live Translate，再把原文和譯文顯示在網頁上。採用 BYOK (自備金鑰)。使用時只需 Chrome 和網路連線，無須安裝 Node.js、設定環境變數或啟動本機伺服器。
 
@@ -51,6 +51,7 @@
 - 按 **Pause (暫停)** 會中斷 Gemini 連線，分頁仍可播放原音。按 **Resume (繼續)** 會建立新連線。
 - 按 **Stop (停止)** 或字幕視窗的 × 可結束擷取。重新整理或離開該網頁時也會停止。快捷鍵為 `Ctrl+Shift+Y`，macOS 使用 `Command+Shift+Y`。
 - 字幕的字級、位置、透明度、歷史筆數、保留時間、原文顯示和鎖定狀態可在翻譯中調整。
+- 字幕從建立時開始計算保留時間。靜音或暫停期間也會清除過期字幕。調整瀏覽器視窗大小會暫時調整字幕位置，保留原本儲存的大小與位置。
 - 在 **Settings (設定)** 中可更換或移除金鑰。這兩種操作會停止翻譯。重設字幕偏好不會清除金鑰。
 
 ## 金鑰、音訊與費用
@@ -74,11 +75,13 @@
 
 ## 開發與測試
 
-- `extension/credentials.js` 管理金鑰。`settings.js` 和 `settings-form.js` 共用字幕偏好與表單行為。
+- `extension/api-key.js` 檢查金鑰格式。`credentials.js` 管理金鑰的讀取、儲存和移除。
+- `extension/settings.js` 定義偏好設定的預設值與有效範圍。設定頁和彈出視窗共用 `settings-form.js` 和 `controls.css`。
 - `extension/models.js` 查詢和篩選模型。`model-picker.js` 管理選單、取消舊查詢和保留選擇。
 - `extension/service-worker.js` 控制分頁和擷取流程。只有擴充功能的 Offscreen Document (離屏文件) 能透過訊息取得金鑰。
 - `extension/offscreen.js` 管理音訊。`audio-worklet.js` 產生 16 kHz、單聲道、16 位元的 PCM (脈衝編碼調變) 音訊，每段 100 毫秒。
-- `extension/gemini-live.js` 負責連線、傳送音訊、接收字幕及重試。`content-script.js` 顯示字幕。
+- `extension/gemini-live.js` 負責連線、傳送音訊、接收字幕及重試。
+- `extension/captions.js` 合併原文與譯文、更新字幕並清除過期紀錄。`content-script.js` 管理字幕視窗。兩者依此順序載入。
 
 開發者可用 Node.js 22.7 以上版本執行下列測試。測試使用模擬資料，不需要真實金鑰或額外套件。
 
