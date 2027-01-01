@@ -1,5 +1,6 @@
 import { listTranslationModels } from "./models.js";
 import { getSettings, normalizeModel } from "./settings.js";
+import { showStatus } from "./status.js";
 
 export function bindModelPicker(onReset = () => {}) {
   const select = document.querySelector("#model");
@@ -10,10 +11,7 @@ export function bindModelPicker(onReset = () => {}) {
   let timer;
 
   function display(state, text, placeholder) {
-    if (status) {
-      status.dataset.state = state;
-      status.textContent = text;
-    }
+    if (status) showStatus(status, state, text);
     if (placeholder) select.replaceChildren(new Option(placeholder, ""));
     select.disabled = Boolean(placeholder);
     select.title = text;

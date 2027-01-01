@@ -38,7 +38,7 @@
         color: #f6faff;
         background: rgb(7 13 34 / var(--opacity, .82));
         box-shadow: 0 16px 40px #00071c59, 0 1px 2px #1115292f;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         pointer-events: auto;
         backdrop-filter: blur(12px);
       }
@@ -92,11 +92,11 @@
 
       .session-state {
         flex: 0 0 auto;
-        border: 1px solid transparent;
+        border: 1px solid #bcdaff23;
         border-radius: 999px;
         padding: 5px 9px;
         color: #b1bfdf;
-        background: #ffffff12;
+        background: #0c1428c9;
         font-size: 12px;
         font-weight: 620;
         line-height: 1;
@@ -114,7 +114,7 @@
       }
 
       .session-state[data-state="active"] {
-        background: #87fce811;
+        background: #102532b5;
         border-color: #7ef0dc3d;
         color: #96fae7;
       }
@@ -123,6 +123,7 @@
 
       .session-state[data-state="paused"] {
         background: #ffe2a91c;
+        border-color: #ffe2a93d;
         color: #ffe2a9;
       }
 
@@ -136,6 +137,12 @@
         white-space: nowrap;
       }
 
+      .status[data-state="connecting"] { color: #b6d9ff; }
+      .status:is([data-state="paused"], [data-state="warning"], [data-state="backpressure"], [data-state="reconnecting"]) {
+        color: #ffe2a9;
+      }
+      .status[data-state="error"] { color: #ffb8b8; }
+
       .close {
         display: inline-grid;
         flex: none;
@@ -145,7 +152,7 @@
         height: 34px;
         border: 0;
         border-radius: 6px;
-        color: #f5f5f7;
+        color: inherit;
         background: transparent;
         cursor: pointer;
         font: 24px/1 system-ui, sans-serif;
@@ -219,22 +226,27 @@
         background: #b0cfff47;
       }
 
-      .caption-block:last-child { margin-bottom: 0; }
-      .caption-block:last-child::before {
-        top: 4px;
-        background: linear-gradient(#fff2d1, #9af4fc 20%, #8bcfff 58%, #ab9aff);
-        box-shadow: 0 0 8px #8bd9ff52;
-      }
+      /* A new source may arrive before its translation. Highlight the last visible row. */
+      .panel[data-show-original="true"] .caption-block:last-child,
+      .panel[data-show-original="false"] .caption-block:nth-last-child(1 of :has(> .translation:not(:empty))) {
+        margin-bottom: 0;
 
-      .caption-block:last-child::after {
-        content: "";
-        position: absolute;
-        top: -2px;
-        left: -4px;
-        width: 11px;
-        height: 15px;
-        background: #ffedc0;
-        clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 39%);
+        &::before {
+          top: 4px;
+          background: linear-gradient(#fff2d1, #9af4fc 20%, #8bcfff 58%, #ab9aff);
+          box-shadow: 0 0 8px #8bd9ff52;
+        }
+
+        &::after {
+          content: "";
+          position: absolute;
+          top: -2px;
+          left: -4px;
+          width: 11px;
+          height: 15px;
+          background: #ffe2a9;
+          clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 39%);
+        }
       }
 
       .source {
@@ -292,18 +304,45 @@
     <section class="panel" role="region" aria-label="Oshi-no-Ko captions">
       <div class="toolbar">
         <div class="brand">
+          <!-- Inline assets/star.svg so the host page needs no access to extension files. -->
           <svg aria-hidden="true" width="32" height="32" viewBox="0 0 128 128">
             <defs>
-              <linearGradient id="ice" x2=".9" y2=".7">
-                <stop stop-color="#8ff9ff"/>
-                <stop offset=".55" stop-color="#8abfff"/>
-                <stop offset="1" stop-color="#a589ff"/>
+              <linearGradient id="prism" x1=".1" y1=".25" x2=".95" y2=".7">
+                <stop stop-color="#72eaff"/>
+                <stop offset=".28" stop-color="#61c4ff"/>
+                <stop offset=".58" stop-color="#8275ff"/>
+                <stop offset=".81" stop-color="#8cb7ff"/>
+                <stop offset="1" stop-color="#a585ff"/>
+              </linearGradient>
+              <radialGradient id="core">
+                <stop offset=".18" stop-color="white"/>
+                <stop offset=".45" stop-color="#fffbfe" stop-opacity=".8"/>
+                <stop offset=".79" stop-color="#d3e3ff" stop-opacity=".12"/>
+                <stop offset="1" stop-color="#d3e3ff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="orbit" x2=".98" y2=".2">
+                <stop stop-color="#ffce87"/>
+                <stop offset=".28" stop-color="#fff9df"/>
+                <stop offset=".55" stop-color="#fff"/>
+                <stop offset=".84" stop-color="#ffd58b"/>
+                <stop offset="1" stop-color="#fff1cf"/>
+              </linearGradient>
+              <linearGradient id="comet" x2=".4" y2="1">
+                <stop stop-color="#74d9ff"/>
+                <stop offset=".5" stop-color="#b4fffb"/>
+                <stop offset=".76" stop-color="#f3ffff"/>
+                <stop offset="1" stop-color="#69e7ff"/>
               </linearGradient>
             </defs>
-            <path fill="url(#ice)" stroke="#dbfdff" stroke-width="2" d="M64 14C72 53 73 53 107 41C79 63 79 66 105 89C72 76 70 78 64 116C57 78 55 76 21 88C48 66 48 63 20 41C54 53 56 53 64 14Z"/>
+            <path fill="url(#prism)" stroke="#dbfdff" stroke-width="1.3" stroke-linejoin="round"
+              d="M64 14C72 53 73 53 107 41C79 63 79 66 105 89C72 76 70 78 64 116C57 78 55 76 21 88C48 66 48 63 20 41C54 53 56 53 64 14Z"/>
+            <path fill="#fff" opacity=".4" d="M64 17L65 66L24 44L58 55ZM104 43L65 66L100 84L76 65ZM63 112L62 70L27 85L54 69Z"/>
+            <circle cx="64" cy="64" r="29" fill="url(#core)"/>
             <path fill="white" d="M64 32C67 57 69 60 86 64C70 68 67 72 64 98C61 73 57 70 41 65C58 61 61 58 64 32Z"/>
-            <path fill="#ffe7b5" d="M72 47C126 16 136 47 78 66C51 75-7 96 11 111C-13 94 49 71 76 63C124 48 130 21 72 47Z"/>
-            <path fill="#a2fff7" d="M69 2C91 14 81 26 57 39L41 49L50 40C75 25 86 19 69 2ZM43 57C11 91 49 103 61 123C46 105 2 95 43 57ZM99 14Q100 23 109 24Q100 25 99 34Q98 25 89 24Q98 23 99 14Z"/>
+            <path fill="url(#orbit)" d="M72 47C126 16 136 47 78 66C51 75-7 96 11 111C-13 94 49 71 76 63C124 48 130 21 72 47Z"/>
+            <path fill="url(#comet)" d="M69 2C91 14 81 26 57 39L41 49L50 40C75 25 86 19 69 2ZM43 57C11 91 49 103 61 123C46 105 2 95 43 57Z"/>
+            <path fill="#c4fff9" d="M99 14Q100 23 109 24Q100 25 99 34Q98 25 89 24Q98 23 99 14ZM91 90Q92 96 97 97Q92 98 91 104Q90 98 85 97Q90 96 91 90Z"/>
+            <path d="M21 74h.1M16 79h.1M116 24h.1M109 60h.1M14 106h.1" stroke="#f7ffff" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
           Oshi-no-Ko
         </div>
@@ -366,7 +405,7 @@
         } else if (message.status === "error") {
           setSessionState("inactive");
         }
-        setStatus(formatStatus(message.status, message.detail));
+        setStatus(formatStatus(message.status, message.detail), message.status);
         break;
       case "TRANSLATOR_CLEAR_CAPTIONS":
         captions.clear();
@@ -379,7 +418,7 @@
         break;
       case "TRANSLATOR_SESSION_STOPPED":
         setSessionState("inactive");
-        setStatus(message.error || "Stopped");
+        setStatus(message.error || "Stopped", message.error ? "error" : "idle");
         clearTimeout(removeTimer);
         removeTimer = setTimeout(removeOverlay, message.error ? 8000 : 500);
         break;
@@ -390,6 +429,8 @@
   }
 
   function applySettings(nextSettings) {
+    // Changing font size or restoring originals can push the latest line out of view.
+    const follow = captions.isAtBottom();
     settings = nextSettings;
     const alpha = settings.overlayOpacity / 100;
     const fontScale = settings.fontScale / 100;
@@ -402,6 +443,7 @@
     panelEl.dataset.locked = String(settings.overlayLocked);
     captions.setLimits(settings);
     renderPanelBounds();
+    if (follow) captions.scrollToBottom();
   }
 
   function startInteraction(event) {
@@ -438,7 +480,7 @@
     if (!bounds) return;
     settings.overlayBounds = clampBounds(bounds);
     void chrome.storage.sync.set({ overlayBounds: settings.overlayBounds }).catch(() => {
-      setStatus("Could not save window position.");
+      setStatus("Could not save window position.", "error");
     });
   }
 
@@ -467,7 +509,8 @@
     };
   }
 
-  function setStatus(text) {
+  function setStatus(text, state = "idle") {
+    statusEl.dataset.state = state;
     statusEl.textContent = text || "";
     statusEl.title = statusEl.textContent;
   }

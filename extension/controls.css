@@ -35,6 +35,12 @@ h2 svg { color: var(--ice); filter: drop-shadow(0 0 5px #70d4e53b); }
 header img { filter: drop-shadow(0 0 7px #6fe6e956); }
 p { color: var(--subtle); }
 
+[role="status"] { color: var(--subtle); }
+[role="status"]:is([data-state="loading"], [data-state="pending"]) { color: var(--link); }
+[role="status"]:is([data-state="ready"], [data-state="success"]) { color: var(--mint); }
+[role="status"][data-state="warning"] { color: var(--gold); }
+[role="status"][data-state="error"] { color: var(--alert); }
+
 svg {
   width: 1.18em;
   height: 1.18em;
@@ -140,7 +146,7 @@ button.primary:enabled::after {
   background: #faffffeb;
 }
 button.primary:enabled:hover { background: var(--accent); filter: brightness(1.08); border-color: white; }
-button.primary:disabled { background: #2a3855; color: #b4c4df; box-shadow: none; }
+button.primary:disabled { background: #2a3855; color: #b4c4df; border-color: var(--border); box-shadow: none; }
 
 a, button.quiet {
   color: var(--link);

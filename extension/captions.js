@@ -31,6 +31,14 @@ function createCaptionHistory(lines) {
     lines.replaceChildren();
   }
 
+  function isAtBottom(tolerance = 1) {
+    return viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < tolerance;
+  }
+
+  function scrollToBottom() {
+    viewport.scrollTop = viewport.scrollHeight;
+  }
+
   function startsBlock(block, side, incoming, now) {
     if (!block) return true;
     const current = block[side];
@@ -47,7 +55,7 @@ function createCaptionHistory(lines) {
     if (!incoming || !maxBlocks) return;
 
     const now = Date.now();
-    const follow = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 80;
+    const follow = isAtBottom(80);
     let block = blocks.at(-1);
     if (startsBlock(block, side, incoming, now)) {
       block = { source: "", translation: "", createdAt: now, updatedAt: {}, rows: [] };
@@ -60,7 +68,7 @@ function createCaptionHistory(lines) {
     if (merged === block[side]) return;
     block[side] = merged;
     renderBlock(block);
-    if (follow) viewport.scrollTop = viewport.scrollHeight;
+    if (follow) scrollToBottom();
   }
 
   function mergeText(current, incoming, leadingSpace) {
@@ -122,5 +130,5 @@ function createCaptionHistory(lines) {
     }
   }
 
-  return { setLimits, update, clear };
+  return { setLimits, update, clear, isAtBottom, scrollToBottom };
 }

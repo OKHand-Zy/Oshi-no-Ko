@@ -81,9 +81,6 @@ section {
 form { display: grid; gap: 15px; }
 #storageHint { margin-top: -8px; }
 #removeKey:enabled:hover { color: var(--alert); }
-#keyStatus, #modelStatus[data-state="error"], #connectionStatus[data-state="error"] { color: var(--alert); }
-#modelStatus[data-state="ready"], #connectionStatus[data-state="success"] { color: var(--mint); }
-#modelStatus[data-state="loading"], #connectionStatus[data-state="pending"] { color: var(--link); }
 
 .key-actions, .connection-test, .notice {
   display: flex;
@@ -170,7 +167,7 @@ figcaption::after {
 
 figcaption strong { display: block; color: white; font-size: 1.22em; font-weight: 700; }
 footer { display: flex; align-items: center; justify-content: end; gap: 20px; margin-top: 17px; }
-#status { font-size: 13px; color: var(--subtle); }
+#status { font-size: 13px; }
 #resetDefaults { color: var(--subtle); }
 
 @media (max-width: 1100px) {

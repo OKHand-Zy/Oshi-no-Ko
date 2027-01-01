@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, SETTING_LIMITS, getSettings, normalizeSetting } from "./settings.js";
+import { showStatus } from "./status.js";
 import { populateTargetLanguages } from "./target-languages.js";
 
 export async function bindSettings() {
@@ -59,10 +60,10 @@ export async function bindSettings() {
   async function save(changes, confirmation) {
     try {
       await chrome.storage.sync.set(changes);
-      status.textContent = confirmation;
+      showStatus(status, "success", confirmation);
     } catch {
       render(await getSettings());
-      status.textContent = "Could not update settings. Please try again.";
+      showStatus(status, "error", "Could not update settings. Please try again.");
     }
   }
 

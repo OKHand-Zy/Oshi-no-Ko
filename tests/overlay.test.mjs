@@ -106,6 +106,41 @@ test("a delayed translation pairs with its source without resetting the source p
   assert.equal(lines.children[1].children[0].textContent, "Second sentence");
 });
 
+test("restoring originals keeps the latest caption visible without pulling readers out of history", t => {
+  const { send, query, panel } = mount(t, { showOriginal: false });
+  const viewport = query(".captions");
+  viewport.clientHeight = 200;
+  let top = 300;
+  Object.defineProperties(viewport, {
+    scrollHeight: { get: () => panel.dataset.showOriginal === "true" ? 900 : 500 },
+    scrollTop: {
+      get: () => top,
+      set(value) { top = Math.min(value, viewport.scrollHeight - viewport.clientHeight); }
+    }
+  });
+  send("SETTINGS_UPDATED", { settings: DEFAULT_SETTINGS });
+  assert.equal(top, 700);
+  viewport.scrollTop = 150;
+  send("SETTINGS_UPDATED", { settings: { ...DEFAULT_SETTINGS, showOriginal: false } });
+  assert.equal(top, 150);
+});
+
+test("overlay status styling follows warnings, recovery, pause, errors and a fresh session", t => {
+  const { send, query, start } = mount(t);
+  const status = query("[data-status]");
+  const session = query("[data-session-state]");
+  for (const state of ["warning", "reconnecting", "connected", "paused"]) {
+    send("STATUS", { status: state, detail: "Example" });
+    assert.equal(status.dataset.state, state);
+    assert.equal(session.dataset.state, state === "paused" ? "paused" : "active");
+  }
+  send("SESSION_STOPPED", { error: "Failed" });
+  assert.equal(status.dataset.state, "error");
+  start();
+  assert.equal(status.dataset.state, "idle");
+  assert.equal(session.dataset.state, "active");
+});
+
 test("temporary viewport resizes preserve saved bounds and keep the panel visible", t => {
   const overlayBounds = { left: 400, top: 250, width: 600, height: 300 };
   const { window, panel, writes } = mount(t, { overlayBounds });

@@ -1,5 +1,6 @@
 import { bindSettings } from "./settings-form.js";
 import { bindModelPicker } from "./model-picker.js";
+import { showStatus } from "./status.js";
 
 const status = document.querySelector("#status");
 const sessionStatus = document.querySelector("#sessionStatus");
@@ -28,7 +29,8 @@ toggle.addEventListener("click", () => void refresh({ type: "TOGGLE_TRANSLATION"
 pause.addEventListener("click", () => void refresh({ type: "SET_PAUSED", paused: !paused }));
 clear.addEventListener("click", async () => {
   const response = await chrome.runtime.sendMessage({ type: "CLEAR_CAPTIONS" }).catch(() => null);
-  status.textContent = response?.ok ? "Captions cleared" : "Could not clear captions.";
+  if (response?.ok) showStatus(status, "success", "Captions cleared");
+  else showStatus(status, "error", "Could not clear captions.");
 });
 
 chrome.runtime.onMessage.addListener((message, sender) => {
@@ -48,7 +50,7 @@ async function refresh(message = { type: "GET_STATUS" }) {
     ]);
     if (id !== refreshId) return;
     if (!response?.ok) {
-      status.textContent = response?.error || "Could not read translation status.";
+      showStatus(status, "error", response?.error || "Could not read translation status.");
       return;
     }
     const { active, keyStorage, targetLanguageCode, tabId } = response;
@@ -62,19 +64,19 @@ async function refresh(message = { type: "GET_STATUS" }) {
     else setAction(toggle, "Start", "play");
     pause.disabled = clear.disabled = !active;
     setAction(pause, paused ? "Resume" : "Pause", paused ? "play" : "pause");
-    sessionStatus.dataset.state = active ? (paused ? "paused" : "active") : "inactive";
-    sessionStatus.textContent = active
+    const state = active ? (paused ? "paused" : "active") : "inactive";
+    showStatus(sessionStatus, state, active
       ? `${paused ? "Paused" : "Active"} · ${here ? targetLanguageCode : "other tab"}`
-      : "Inactive";
+      : "Inactive");
     setAction(options, keyStorage ? "Settings" : "Set up key", keyStorage ? "settings" : "external");
     options.classList.toggle("primary", !keyStorage);
     options.classList.toggle("quiet", Boolean(keyStorage));
     keyStatus.textContent = keyStorage
       ? `API key · ${keyStorage === "local" ? "This device" : "This session"}`
       : "Gemini API key required";
-    status.textContent = response.error || "";
+    showStatus(status, response.error ? "error" : "idle", response.error || "");
   } catch {
-    if (id === refreshId) status.textContent = "Reopen the extension to try again.";
+    if (id === refreshId) showStatus(status, "error", "Reopen the extension to try again.");
   }
 }
 

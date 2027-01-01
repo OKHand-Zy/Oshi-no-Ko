@@ -4,6 +4,7 @@ import { testGeminiConnection } from "./gemini-live.js";
 import { getSettings } from "./settings.js";
 import { bindModelPicker } from "./model-picker.js";
 import { bindSettings } from "./settings-form.js";
+import { showStatus } from "./status.js";
 
 const form = document.querySelector("#keyForm");
 const field = document.querySelector("#apiKey");
@@ -20,17 +21,12 @@ const testStatus = document.querySelector("#connectionStatus");
 const testHint = testStatus.textContent;
 let pendingTest = null;
 
-function showTestStatus(state, text) {
-  testStatus.dataset.state = state;
-  testStatus.textContent = text;
-}
-
 function resetTest() {
   pendingTest?.abort();
   pendingTest = null;
   testButton.disabled = save.disabled || model.disabled;
   testLabel.textContent = "Test connection";
-  showTestStatus("idle", testHint);
+  showStatus(testStatus, "idle", testHint);
 }
 
 testButton.addEventListener("click", async () => {
@@ -43,7 +39,7 @@ testButton.addEventListener("click", async () => {
   const draft = field.value;
   testButton.disabled = true;
   testLabel.textContent = "Testing…";
-  showTestStatus("pending", `Connecting to ${label}…`);
+  showStatus(testStatus, "pending", `Connecting to ${label}…`);
   try {
     const apiKey = draft || (await readCredential())?.key;
     const { echoTargetLanguage } = await getSettings();
@@ -54,12 +50,12 @@ testButton.addEventListener("click", async () => {
     if (signal.aborted) return;
     if (result.ok) {
       const source = draft ? "the entered key. Save it to use it for translation." : "the saved key.";
-      showTestStatus("success", `Connected to ${label} with ${source}`);
+      showStatus(testStatus, "success", `Connected to ${label} with ${source}`);
     } else {
-      showTestStatus("error", result.error);
+      showStatus(testStatus, "error", result.error);
     }
   } catch {
-    if (!signal.aborted) showTestStatus("error", "Could not test the connection. Please try again.");
+    if (!signal.aborted) showStatus(testStatus, "error", "Could not test the connection. Please try again.");
   } finally {
     if (pendingTest === controller) {
       pendingTest = null;
@@ -86,7 +82,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function refreshKeyState() {
   const response = await chrome.runtime.sendMessage({ type: "GET_STATUS" }).catch(() => null);
   if (!response?.ok) {
-    status.textContent = "Could not read key status. Reload settings and try again.";
+    showStatus(status, "error", "Could not read key status. Reload settings and try again.");
     return false;
   }
   const { keyStorage, active } = response;
@@ -98,7 +94,8 @@ async function refreshKeyState() {
   keyState.textContent = keyStorage
     ? (remember.checked ? "Saved on this device" : "Saved for this browser session")
     : "No key saved";
-  status.textContent = active ? "Changing the key stops translation." : "";
+  if (active) showStatus(status, "warning", "Changing the key stops translation.");
+  else showStatus(status, "idle", "");
   return true;
 }
 
@@ -117,12 +114,12 @@ async function updateKey(action, confirmation, selection) {
       await chrome.storage.sync.set({ model: selection });
       reuseList = true;
     }
-    if (await refreshKeyState()) status.textContent = confirmation;
+    if (await refreshKeyState()) showStatus(status, "success", confirmation);
   } catch {
     await refreshKeyState();
-    status.textContent = keyUpdated
+    showStatus(status, "error", keyUpdated
       ? "Key saved, but the model could not be saved. Select the model again."
-      : "Could not update the key. Check the saved key status and try again.";
+      : "Could not update the key. Check the saved key status and try again.");
   } finally {
     save.disabled = field.disabled = remember.disabled = false;
     if (reuseList) picker.useSavedSelection();
@@ -134,7 +131,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const key = normalizeApiKey(field.value);
   if (!key) {
-    status.textContent = INVALID_KEY_MESSAGE;
+    showStatus(status, "error", INVALID_KEY_MESSAGE);
     return;
   }
   void updateKey(() => saveCredential(key, remember.checked), "Key saved. Start translation to use it.", model.value);
