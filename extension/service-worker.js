@@ -277,7 +277,7 @@ async function updateBadge(session, error) {
   const text = session ? (session.paused ? "PAUS" : "ON") : (error ? "!" : "");
   await chrome.action.setBadgeText({ text });
   if (text) {
-    const color = error ? "#c5372b" : session.paused ? "#8a7b2f" : "#2f8a5f";
+    const color = error ? "#b83a54" : session.paused ? "#815913" : "#176173";
     await chrome.action.setBadgeBackgroundColor({ color });
   }
 }

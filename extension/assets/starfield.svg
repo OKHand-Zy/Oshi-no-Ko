@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 916">
+  <defs>
+    <pattern id="dust" patternUnits="userSpaceOnUse" width="364" height="242">
+      <g stroke-linecap="round">
+        <path stroke="#c8ebff" opacity=".65" d="M9 39h.1M89 15h.1M61 118h.1M103 81h.1M169 38h.1M262 94h.1M205 9h.1M296 67h.1M312 137h.1M343 25h.1M148 150h.1M99 223h.1M45 166h.1M13 215h.1M269 177h.1M188 200h.1M333 227h.1"/>
+        <path stroke="#dbffff" stroke-width="1.8" opacity=".7" d="M60 25h.1M126 99h.1M282 19h.1M190 124h.1M12 145h.1M73 235h.1M326 70h.1"/>
+        <path stroke="#ffe0af" stroke-width="1.5" opacity=".65" d="M118 36h.1M315 11h.1M31 188h.1M202 78h.1M346 165h.1M251 211h.1"/>
+      </g>
+    </pattern>
+    <path id="spark" d="M0-6Q.6-.7 5 0Q.6.7 0 6Q-.6.7-5 0Q-.6-.7 0-6Z"/>
+    <linearGradient id="fade">
+      <stop stop-color="white"/>
+      <stop offset=".2" stop-color="white" stop-opacity=".1"/>
+      <stop offset=".5" stop-color="white" stop-opacity=".8"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="clear"><rect width="1280" height="916" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#clear)">
+    <rect width="1280" height="916" fill="url(#dust)"/>
+    <g fill="none">
+      <path stroke="#9efbff" opacity=".3" d="M-74 325Q28 10 527-54M1158 943Q1250 839 1305 558"/>
+      <path stroke="#ffe4ae" opacity=".35" d="M-50 259Q30 25 560-43M1126 966Q1237 864 1310 666"/>
+      <path stroke="#ecaef8" opacity=".16" d="M-62 720Q128 1012 802 894T1390 388"/>
+    </g>
+    <use xlink:href="#spark" x="40" y="115" fill="#fff2d8"/>
+    <use xlink:href="#spark" x="1242" y="724" fill="#93e7ff"/>
+    <use xlink:href="#spark" x="1229" y="130" fill="#f5fcff"/>
+    <use xlink:href="#spark" x="43" y="715" fill="#d6f9ff"/>
+    <use xlink:href="#spark" x="276" y="866" fill="#ffe4ce"/>
+  </g>
+</svg>

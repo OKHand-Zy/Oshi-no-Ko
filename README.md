@@ -22,7 +22,7 @@ Oshi-no-Ko 會保留分頁原音，並在影片上顯示原文和譯文。預設
 1. **載入擴充功能**　[下載專案](https://github.com/OKHand-Zy/Oshi-no-Ko/archive/refs/heads/main.zip)並解壓縮。在 `chrome://extensions` 啟用 Developer mode (開發人員模式)。按 **Load unpacked (載入未封裝項目)**，選取內含 `manifest.json` 的 [`extension/`](extension/) 資料夾。
 2. **設定金鑰**　在 [Google AI Studio](https://aistudio.google.com/apikey) 建立 Gemini API Key (介面金鑰)。按 Oshi-no-Ko 圖示，選擇 **Set up key (設定金鑰)**。貼上金鑰後，擴充功能會自動向 Google 查詢模型。
 3. **測試並儲存**　選擇 Model (模型) 和 Target language (目標語言)。按 **Test connection (測試連線)**。成功後，按 **Save key (儲存金鑰)**。
-4. **開始翻譯**　回到播放人聲的分頁，按 Oshi-no-Ko 圖示，再按 **Start (開始)**。浮窗左側的粉紅線會標示最新一筆字幕。
+4. **開始翻譯**　回到播放人聲的分頁，按 Oshi-no-Ko 圖示，再按 **Start (開始)**。最新一筆字幕左側會出現淡金色星芒和冰藍色光條。
 
 > **翻譯時，Oshi-no-Ko 會把分頁音訊直接傳給 Google 的 Gemini 服務。** 請先確認音訊適合分享。用量計入你的 Google 專案，[可能產生費用](#金鑰與費用)。預覽字幕、查詢模型及測試連線都不會擷取音訊。
 

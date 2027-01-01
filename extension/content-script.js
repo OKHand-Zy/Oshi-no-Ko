@@ -32,15 +32,15 @@
         min-width: min(360px, 100vw - 16px);
         max-width: calc(100vw - 16px);
         max-height: calc(100vh - 16px);
-        border: 1px solid rgba(211, 194, 255, .23);
-        border-radius: 15px;
+        border: 1px solid #b3dbff6b;
+        border-radius: 16px;
         overflow: hidden;
-        color: #f7f5ff;
-        background: rgb(16 15 30 / var(--opacity, .82));
-        box-shadow: 0 14px 38px rgba(6, 4, 21, .36);
+        color: #f6faff;
+        background: rgb(7 13 34 / var(--opacity, .82));
+        box-shadow: 0 16px 40px #00071c59, 0 1px 2px #1115292f;
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         pointer-events: auto;
-        backdrop-filter: blur(8px);
+        backdrop-filter: blur(12px);
       }
 
       .panel[data-position="bottom"] {
@@ -67,8 +67,8 @@
         gap: 12px;
         height: 48px;
         padding: 0 10px 0 16px;
-        background: linear-gradient(105deg, #3f274ae8, #24213ee8 42%, #1d1b30e8);
-        border-bottom: 1px solid #ffffff16;
+        background: linear-gradient(111deg, #172f48df, #192543e0 42%, #1c2042df);
+        border-bottom: 1px solid #a0dffa29;
         user-select: none;
         cursor: move;
         touch-action: none;
@@ -81,18 +81,21 @@
       .brand {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         font-size: 17px;
         font-weight: 720;
         letter-spacing: -.035em;
         white-space: nowrap;
       }
 
+      .brand svg { filter: drop-shadow(0 0 5px #59e2fe55); }
+
       .session-state {
         flex: 0 0 auto;
+        border: 1px solid transparent;
         border-radius: 999px;
         padding: 5px 9px;
-        color: #c5bfd6;
+        color: #b1bfdf;
         background: #ffffff12;
         font-size: 12px;
         font-weight: 620;
@@ -111,18 +114,21 @@
       }
 
       .session-state[data-state="active"] {
-        background: #76eac718;
-        color: #84f6d5;
+        background: #87fce811;
+        border-color: #7ef0dc3d;
+        color: #96fae7;
       }
 
+      .session-state[data-state="active"]::before { box-shadow: 0 0 8px currentColor; }
+
       .session-state[data-state="paused"] {
-        background: #ffcf941c;
-        color: #ffcf94;
+        background: #ffe2a91c;
+        color: #ffe2a9;
       }
 
       .status {
         margin-left: auto;
-        color: #d7d3eb;
+        color: #d3e2ff;
         font-size: 13px;
         min-width: 0;
         overflow: hidden;
@@ -147,10 +153,10 @@
       }
 
       .close:hover {
-        color: #ffb0d8;
-        background: #ff9bc821;
+        color: #9bf5ff;
+        background: #8fdfff21;
       }
-      .close:focus-visible { outline: 2px solid #ceafff; }
+      .close:focus-visible { outline: 2px solid #9bf5ff; }
 
       .captions {
         box-sizing: border-box;
@@ -161,7 +167,7 @@
         scroll-padding-bottom: 24px;
       }
       .captions::-webkit-scrollbar { width: 8px; }
-      .captions::-webkit-scrollbar-thumb { background: #d4c1ff61; border-radius: 5px; }
+      .captions::-webkit-scrollbar-thumb { background: #b4dffc61; border-radius: 5px; }
 
       .resize-handle {
         position: absolute;
@@ -183,8 +189,8 @@
         position: absolute;
         right: 5px;
         bottom: 5px;
-        border-right: 2px solid #dfceff99;
-        border-bottom: 2px solid #dfceff99;
+        border-right: 2px solid #b4dffc93;
+        border-bottom: 2px solid #b4dffc93;
       }
 
       .resize-handle::before {
@@ -198,19 +204,41 @@
       }
 
       .caption-block {
-        padding-left: 13px;
-        border-left: 3px solid #d5c8fe30;
+        position: relative;
+        padding-left: 16px;
         margin-bottom: 17px;
-        text-shadow: 0 1px 4px #0e0618;
+        text-shadow: 0 1px 4px #070d22;
       }
 
-      .caption-block:last-child {
-        margin-bottom: 0;
-        border-color: #ff99ce;
+      .caption-block::before {
+        content: "";
+        position: absolute;
+        inset: 2px auto 1px 0;
+        width: 3px;
+        border-radius: 2px;
+        background: #b0cfff47;
+      }
+
+      .caption-block:last-child { margin-bottom: 0; }
+      .caption-block:last-child::before {
+        top: 4px;
+        background: linear-gradient(#fff2d1, #9af4fc 20%, #8bcfff 58%, #ab9aff);
+        box-shadow: 0 0 8px #8bd9ff52;
+      }
+
+      .caption-block:last-child::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        left: -4px;
+        width: 11px;
+        height: 15px;
+        background: #ffedc0;
+        clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 39%);
       }
 
       .source {
-        color: #e2dff3;
+        color: #d6e6ff;
         font-size: var(--source-font-size, 21px);
         font-weight: 500;
         line-height: 1.35;
@@ -264,10 +292,18 @@
     <section class="panel" role="region" aria-label="Oshi-no-Ko captions">
       <div class="toolbar">
         <div class="brand">
-          <svg aria-hidden="true" width="25" height="25" viewBox="0 0 64 64">
-            <path fill="#ff97ce" d="M30 1C33 21 35 22 53 16C39 29 39 32 52 45C35 40 33 40 29 62C26 41 23 39 6 45C20 32 20 29 7 16C24 22 26 21 30 1Z"/>
-            <path fill="#fff" d="M30 18Q31 28 39 30Q31 32 30 42Q28 32 20 30Q28 28 30 18"/>
-            <path fill="#c6acff" d="M53 45Q54 53 62 54Q54 55 53 63Q52 55 44 54Q52 53 53 45"/>
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 128 128">
+            <defs>
+              <linearGradient id="ice" x2=".9" y2=".7">
+                <stop stop-color="#8ff9ff"/>
+                <stop offset=".55" stop-color="#8abfff"/>
+                <stop offset="1" stop-color="#a589ff"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#ice)" stroke="#dbfdff" stroke-width="2" d="M64 14C72 53 73 53 107 41C79 63 79 66 105 89C72 76 70 78 64 116C57 78 55 76 21 88C48 66 48 63 20 41C54 53 56 53 64 14Z"/>
+            <path fill="white" d="M64 32C67 57 69 60 86 64C70 68 67 72 64 98C61 73 57 70 41 65C58 61 61 58 64 32Z"/>
+            <path fill="#ffe7b5" d="M72 47C126 16 136 47 78 66C51 75-7 96 11 111C-13 94 49 71 76 63C124 48 130 21 72 47Z"/>
+            <path fill="#a2fff7" d="M69 2C91 14 81 26 57 39L41 49L50 40C75 25 86 19 69 2ZM43 57C11 91 49 103 61 123C46 105 2 95 43 57ZM99 14Q100 23 109 24Q100 25 99 34Q98 25 89 24Q98 23 99 14Z"/>
           </svg>
           Oshi-no-Ko
         </div>
